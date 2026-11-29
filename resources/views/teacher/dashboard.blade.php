@@ -52,16 +52,22 @@
   <div class="pw-wrap">
     @include('components.flash')
 
-    {{-- ============ HERO + THỐNG KÊ (cùng bộ class .hero-video/.hero-btn/.hero-stats với trang chủ học sinh, bản gọn) ============ --}}
-    <section class="hero-video th-hero" aria-labelledby="th-hero-title">
+    {{-- ============ HERO: đồng bộ hoàn toàn với trang chủ học sinh ============ --}}
+    <section class="hero-video" aria-labelledby="th-hero-title">
       @include('partials.hero-media')
 
-      <div class="th-hero__content">
+      <div class="hero-video__content">
         <span class="hero-video__eyebrow">{{ $greeting }}, <span data-user-name>{{ $teacherUser->full_name }}</span> · {{ $todayLabel }}</span>
-        <h1 class="th-hero__title" id="th-hero-title">Lớp học hôm nay của bạn.</h1>
-        <p class="th-hero__desc">{{ $heroDesc }}</p>
-        <div class="hero-video__actions th-hero__actions">
-          <a href="{{ route('teacher.courses.index') }}" class="hero-btn hero-btn--primary">Xem buổi live sắp tới <span aria-hidden="true">→</span></a>
+        <h1 class="hero-video__title" id="th-hero-title">
+          <span>Lớp học hôm nay</span>
+          <span>của bạn.</span>
+        </h1>
+        <p class="hero-video__desc">{{ $heroDesc }}</p>
+        <div class="hero-video__actions">
+          <a href="{{ route('teacher.courses.index') }}" class="hero-btn hero-btn--primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
+            Xem buổi live sắp tới
+          </a>
           <button type="button" class="hero-btn hero-btn--glass" data-open-course-register-modal>Đăng ký môn dạy</button>
         </div>
       </div>
@@ -80,7 +86,7 @@
       </dl>
     </section>
 
-    {{-- ============ DẢI VIỆC CẦN LÀM: nổi lên đè mép dưới hero (tạo lớp nền) ============ --}}
+    {{-- ============ DẢI VIỆC CẦN LÀM: glass cards nổi trên nền sau hero ============ --}}
     <section class="th-pulse" aria-label="Việc cần làm hôm nay">
       <a class="th-tile th-tile--today" href="#th-calendar-anchor">
         <span class="th-tile__label">Hôm nay</span>
@@ -303,49 +309,55 @@
       </aside>
     </div>
 
-    {{-- ============ GIA SƯ: toàn chiều ngang, bên dưới hai cột ============ --}}
-    <section class="th-section th-section--wide" aria-labelledby="th-featured-title" id="featured-tutors">
+    {{-- ============ GIA SƯ: gộp nổi bật + danh sách, hiện 10 đầu, nút xem thêm ============ --}}
+    @php
+      $allTutors = $featuredTutors->merge($tutorList)->unique('id');
+      $visibleTutors = $allTutors->take(10);
+      $hiddenTutors  = $allTutors->skip(10);
+    @endphp
+    <section class="th-section th-section--wide" aria-labelledby="th-tutors-title" id="featured-tutors">
       <div class="th-section__head">
         <div>
-          <h2 class="th-section__title" id="th-featured-title">Gia sư nổi bật của tuần này</h2>
-          <p class="th-section__subtitle">Xếp theo điểm sao trung bình của tháng này (cần ít nhất một lượt đánh giá trong tháng), cùng số lượt đánh giá.</p>
+          <h2 class="th-section__title" id="th-tutors-title">Gia sư nổi bật</h2>
+          <p class="th-section__subtitle">Xếp theo điểm sao trung bình tháng này. Bấm vào gia sư để xem hồ sơ chi tiết.</p>
         </div>
         <a href="{{ route('tutors.index', ['sort' => 'rating']) }}" class="th-link">Xem tất cả gia sư →</a>
       </div>
 
-      @if($featuredTutors->isEmpty())
+      @if($allTutors->isEmpty())
         <div class="th-empty">
-          <p class="th-empty__text">Tháng này chưa có gia sư nào nhận được đánh giá, nên chưa có danh sách nổi bật.</p>
+          <p class="th-empty__text">Tháng này chưa có gia sư nào nhận được đánh giá.</p>
         </div>
       @else
-        <div class="th-grid th-grid--tutors">
-          @foreach($featuredTutors as $tutor)
-            @include('partials.tutor-directory-card', ['tutor' => $tutor, 'ownTeacherId' => $viewer['ownTeacherId'], 'rank' => $loop->iteration])
+        <div class="th-grid th-grid--tutors" id="th-tutor-grid">
+          {{-- 10 gia sư đầu: luôn hiển thị --}}
+          @foreach($visibleTutors as $tutor)
+            @include('partials.tutor-directory-card', [
+              'tutor'       => $tutor,
+              'ownTeacherId'=> $viewer['ownTeacherId'],
+              'rank'        => $loop->iteration,
+            ])
+          @endforeach
+
+          {{-- Phần còn lại: ẩn, chờ nút "Xem thêm" --}}
+          @foreach($hiddenTutors as $tutor)
+            <div class="th-tutor-extra" style="display:none" aria-hidden="true">
+              @include('partials.tutor-directory-card', [
+                'tutor'       => $tutor,
+                'ownTeacherId'=> $viewer['ownTeacherId'],
+              ])
+            </div>
           @endforeach
         </div>
-      @endif
-    </section>
 
-    <section class="th-section th-section--wide" aria-labelledby="th-tutors-title" id="tutor-list">
-      <div class="th-section__head">
-        <div>
-          <h2 class="th-section__title" id="th-tutors-title">Danh sách gia sư</h2>
-          <p class="th-section__subtitle">Một số gia sư trong hệ thống. Bấm vào gia sư để xem nhanh hồ sơ.</p>
-        </div>
-        <a href="{{ route('tutors.index') }}" class="th-link">Xem tất cả gia sư →</a>
-      </div>
-
-      @if($tutorList->isEmpty())
-        <div class="th-empty">
-          <p class="th-empty__text">Chưa có gia sư nào khác để hiển thị.</p>
-        </div>
-      @else
-        <div class="th-grid th-grid--tutors">
-          @foreach($tutorList as $tutor)
-            @include('partials.tutor-directory-card', ['tutor' => $tutor, 'ownTeacherId' => $viewer['ownTeacherId']])
-          @endforeach
-        </div>
-        <p class="th-more"><a href="{{ route('tutors.index') }}" class="th-btn th-btn--ghost">Xem tất cả gia sư</a></p>
+        @if($hiddenTutors->isNotEmpty())
+          <p class="th-more">
+            <button type="button" class="th-btn th-btn--ghost" id="th-show-more-tutors">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+              Xem thêm {{ $hiddenTutors->count() }} gia sư
+            </button>
+          </p>
+        @endif
       @endif
     </section>
 
@@ -426,4 +438,23 @@
 
 @push('scripts')
 <script src="{{ asset('js/teacher-home.js') }}"></script>
+<script>
+/* ---- Nút "Xem thêm gia sư" ---- */
+(function () {
+  var btn = document.getElementById('th-show-more-tutors');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var extras = document.querySelectorAll('.th-tutor-extra');
+    extras.forEach(function (el) {
+      el.style.display = '';
+      el.removeAttribute('aria-hidden');
+      /* Chuyển nội dung con ra ngoài wrapper rồi xóa wrapper để grid layout đúng */
+      var parent = el.parentNode;
+      while (el.firstChild) parent.insertBefore(el.firstChild, el);
+      parent.removeChild(el);
+    });
+    btn.closest('.th-more').remove();
+  });
+})();
+</script>
 @endpush
