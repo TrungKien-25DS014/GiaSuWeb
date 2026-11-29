@@ -1,0 +1,177 @@
+/**
+ * Design Tokens — Hệ thống Học Trực Tuyến & Kết Nối Gia Sư
+ * Style: modern | Brand: #2563EB
+ * Generated design token set — single source of truth for UI
+ */
+
+:root {
+  /* ===== Brand Color Scale ===== */
+  --color-brand-50: #F4F7FE;
+  --color-brand-100: #E5ECFD;
+  --color-brand-200: #C2D3F9;
+  --color-brand-300: #9BB7F6;
+  --color-brand-400: #628FF1;
+  --color-brand-500: #2563EB;
+  --color-brand-600: #2258CD;
+  --color-brand-700: #1F4AAA;
+  --color-brand-800: #1C3D88;
+  --color-brand-900: #193066;
+
+  /* ===== Accent Color Scale (amber — dùng cho vinh danh/sao/CTA phụ) =====
+     Lưu ý accessibility: accent-500 (2.76:1) và accent-600 (3.58:1) trên nền trắng
+     KHÔNG đạt 4.5:1 cho body text. Chỉ dùng accent-500/600 cho: icon sao, badge,
+     nền của thành phần lớn, hoặc text cỡ lớn (>=24px)/UI component (đạt ngưỡng 3:1).
+     Với text thường trên nền trắng, dùng accent-700 trở lên (>=4.5:1). */
+  --color-accent-50: #FEF9F4;
+  --color-accent-100: #FDEFE4;
+  --color-accent-200: #FADBC0;
+  --color-accent-300: #F7C497;
+  --color-accent-400: #F2A25C;
+  --color-accent-500: #ED7E1D;
+  --color-accent-600: #CE6E1B;
+  --color-accent-700: #AB5D1A;
+  --color-accent-800: #884C19;
+  --color-accent-900: #643A17;
+
+  /* ===== Neutral Scale (hue-tinted gray) ===== */
+  --color-neutral-0: #FFFFFF;
+  --color-neutral-50: #F2F2F3;
+  --color-neutral-100: #E5E5E7;
+  --color-neutral-200: #CBCCCE;
+  --color-neutral-300: #B1B2B6;
+  --color-neutral-400: #97999E;
+  --color-neutral-500: #7C7F85;
+  --color-neutral-600: #64666B;
+  --color-neutral-700: #4C4D51;
+  --color-neutral-800: #333437;
+  --color-neutral-900: #1B1C1D;
+  --color-neutral-950: #0F0F10;
+
+  /* ===== Semantic Colors ===== */
+  --color-success: #16A34A;
+  --color-success-light: #DCFCE7;
+  --color-warning: #D97706;
+  --color-warning-light: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-light: #FEE2E2;
+  --color-info: #0284C7;
+  --color-info-light: #E0F2FE;
+
+  /* ===== Semantic Aliases ===== */
+  --color-text-primary: var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-tertiary: var(--color-neutral-400);
+  --color-text-inverse: var(--color-neutral-0);
+  --color-text-link: var(--color-brand-600);
+  --color-surface-page: var(--color-neutral-50);
+  --color-surface-card: var(--color-neutral-0);
+  --color-surface-raised: var(--color-neutral-0);
+  --color-surface-brand: var(--color-brand-500);
+  --color-surface-brand-subtle: var(--color-brand-50);
+  --color-surface-accent-subtle: var(--color-accent-50);
+  --color-border-default: var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+  --color-border-focus: var(--color-brand-500);
+  --color-action-primary: var(--color-brand-600);
+  --color-action-primary-hover: var(--color-brand-700);
+  --color-action-primary-active: var(--color-brand-800);
+  --color-action-secondary: var(--color-neutral-100);
+  --color-action-secondary-hover: var(--color-neutral-200);
+  --color-status-live: var(--color-danger);
+  --color-status-abandoned: var(--color-neutral-500);
+  --color-status-completed: var(--color-success);
+  --color-rating-star: var(--color-accent-500);
+
+  /* ===== Typography ===== */
+  --font-display: "Manrope", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --font-size-xs: 0.6400rem; /* 10.2px */
+  --font-size-sm: 0.8000rem; /* 12.8px */
+  --font-size-base: 1.0000rem; /* 16.0px */
+  --font-size-md: 1.2500rem; /* 20.0px */
+  --font-size-lg: 1.5625rem; /* 25.0px */
+  --font-size-xl: 1.9531rem; /* 31.2px */
+  --font-size-2xl: 2.4414rem; /* 39.1px */
+  --font-size-3xl: 3.0518rem; /* 48.8px */
+  --font-size-4xl: 3.8147rem; /* 61.0px */
+  --font-size-5xl: 4.7684rem; /* 76.3px */
+  --font-size-6xl: 5.9605rem; /* 95.4px */
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.35;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.02em;
+
+  /* ===== Spacing (8pt grid, base unit 4px) ===== */
+  --space-0: 0.0000rem; /* 0px */
+  --space-1: 0.2500rem; /* 4px */
+  --space-2: 0.5000rem; /* 8px */
+  --space-3: 0.7500rem; /* 12px */
+  --space-4: 1.0000rem; /* 16px */
+  --space-5: 1.2500rem; /* 20px */
+  --space-6: 1.5000rem; /* 24px */
+  --space-8: 2.0000rem; /* 32px */
+  --space-10: 2.5000rem; /* 40px */
+  --space-12: 3.0000rem; /* 48px */
+  --space-16: 4.0000rem; /* 64px */
+  --space-20: 5.0000rem; /* 80px */
+  --space-24: 6.0000rem; /* 96px */
+  --space-32: 8.0000rem; /* 128px */
+  --space-40: 10.0000rem; /* 160px */
+  --space-48: 12.0000rem; /* 192px */
+  --space-64: 16.0000rem; /* 256px */
+  --space-80: 20.0000rem; /* 320px */
+  --space-96: 24.0000rem; /* 384px */
+  --space-128: 32.0000rem; /* 512px */
+
+  /* ===== Radii ===== */
+  --radius-none: 0.0000rem; /* 0px */
+  --radius-sm: 0.3750rem; /* 6px */
+  --radius-md: 0.6250rem; /* 10px */
+  --radius-lg: 1.0000rem; /* 16px */
+  --radius-xl: 1.5000rem; /* 24px */
+  --radius-full: 9999px;
+
+  /* ===== Shadows (layered, low-opacity — modern style) ===== */
+  --shadow-xs: 0 1px 2px 0 rgba(17, 17, 20, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(17, 17, 20, 0.08), 0 1px 2px -1px rgba(17, 17, 20, 0.06);
+  --shadow-md: 0 4px 8px -2px rgba(17, 17, 20, 0.08), 0 2px 4px -2px rgba(17, 17, 20, 0.06);
+  --shadow-lg: 0 12px 20px -4px rgba(17, 17, 20, 0.10), 0 4px 8px -4px rgba(17, 17, 20, 0.06);
+  --shadow-xl: 0 24px 40px -8px rgba(17, 17, 20, 0.14), 0 8px 16px -8px rgba(17, 17, 20, 0.08);
+  --shadow-focus: 0 0 0 3px #9DB9F6;
+
+  /* ===== Animation ===== */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-slower: 480ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ===== Breakpoints (reference values — use in media queries directly, CSS vars not usable inside @media) ===== */
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+}
+
+/* Breakpoint reference for @media (custom properties cannot be used inside media query conditions):
+   sm: 480px and up
+   md: 768px and up
+   lg: 1024px and up
+   xl: 1280px and up
+   2xl: 1536px and up
+*/

@@ -1,0 +1,26 @@
+/**
+ * Container rộng cho các trang gia sư: trang chủ gia sư (/teacher) và danh sách gia sư (/tutors).
+ *
+ * Nguyên nhân khoảng trắng hai bên quá lớn: `.container` toàn site bị khóa max-width: 1200px (components.css),
+ * nên trên màn hình rộng nội dung chỉ chiếm khoảng 60–65% chiều ngang. Thay vì ghi đè từng section, hai trang này
+ * bật class `page-wide` trên <body> (qua @section('body-class')) và dùng chung đúng một quy tắc dưới đây,
+ * nên header, nội dung và footer luôn thẳng lề với nhau. Các trang khác không có class này => không bị ảnh hưởng.
+ */
+body.page-wide .container,
+.pw-wrap {
+  max-width: none;
+  width: min(96%, 2000px); /* ~96% viewport, chặn ở 2000px để dòng chữ không quá dài trên màn hình siêu rộng */
+  margin-inline: auto;
+}
+body.page-wide .container { padding-inline: 0; }
+
+/* Tablet: container vẫn rộng nhưng chừa lề nhỏ cố định. */
+@media (max-width: 1023px) {
+  body.page-wide .container,
+  .pw-wrap { width: calc(100% - var(--space-8)); }
+}
+/* Mobile: tràn hết chiều ngang, chỉ giữ lề nhỏ để nội dung không sát mép. */
+@media (max-width: 639px) {
+  body.page-wide .container,
+  .pw-wrap { width: calc(100% - var(--space-6)); }
+}

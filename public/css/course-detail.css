@@ -1,0 +1,72 @@
+/* Trang chi tiết khóa học của học sinh (R1): buổi tiếp theo, tài liệu, lịch livestream, thông báo quyền truy cập. Chỉ dùng design tokens. */
+
+.cd-note { font-size: var(--font-size-xs); color: var(--color-text-tertiary); line-height: var(--line-height-snug); }
+.cd-count { font-size: var(--font-size-base); font-weight: var(--font-weight-medium); color: var(--color-text-tertiary); }
+
+.cd-error {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5); margin-bottom: var(--space-4);
+  border: 1px solid var(--color-danger); border-radius: var(--radius-md);
+  background-color: var(--color-danger-light); color: var(--color-text-primary); font-size: var(--font-size-sm);
+}
+
+/* ---- Thông báo quyền truy cập (chờ xác nhận / bị từ chối / hết hạn) ---- */
+.cd-banner {
+  display: flex; gap: var(--space-3); align-items: flex-start;
+  padding: var(--space-4) var(--space-5); margin-bottom: var(--space-5);
+  border: 1px solid var(--color-border-default); border-left-width: 4px; border-radius: var(--radius-md);
+  background-color: var(--color-surface-card); font-size: var(--font-size-sm); line-height: var(--line-height-snug);
+}
+.cd-banner--warning { border-left-color: var(--color-warning); background-color: var(--color-warning-light); }
+.cd-banner--danger { border-left-color: var(--color-danger); background-color: var(--color-danger-light); }
+.cd-banner__title { font-weight: var(--font-weight-semibold); }
+.cd-banner__actions { margin-top: var(--space-3); }
+
+/* ---- Khối "Buổi tiếp theo" ---- */
+.cd-next {
+  padding: var(--space-6); border: 1px solid var(--color-border-default); border-radius: var(--radius-lg);
+  background-color: var(--color-surface-brand-subtle);
+}
+.cd-next--live { border-color: var(--color-status-live); background-color: var(--color-danger-light); }
+.cd-next__eyebrow { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); letter-spacing: var(--letter-spacing-wide); text-transform: uppercase; color: var(--color-text-secondary); }
+.cd-next__title { margin-top: var(--space-2); font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); }
+.cd-next__when { margin-top: var(--space-2); font-size: var(--font-size-base); color: var(--color-text-primary); }
+.cd-next__sub { margin-top: var(--space-1); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.cd-next__actions { margin-top: var(--space-4); display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+.cd-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: none; letter-spacing: 0; background-color: var(--color-neutral-100); color: var(--color-text-primary); }
+.cd-chip--today { background-color: var(--color-warning-light); color: var(--color-warning); }
+.cd-chip--live { background-color: var(--color-danger); color: var(--color-text-inverse); }
+.cd-chip--done { background-color: var(--color-success-light); color: var(--color-success); }
+.cd-chip--missed { background-color: var(--color-warning-light); color: var(--color-warning); }
+.cd-chip--cancelled { background-color: var(--color-neutral-100); color: var(--color-text-secondary); }
+.cd-chip--soft { background-color: var(--color-info-light); color: var(--color-info); }
+
+.cd-pulse { display: inline-block; width: 8px; height: 8px; border-radius: var(--radius-full); background-color: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .cd-pulse { animation: cd-pulse 1.4s ease-in-out infinite; }
+  @keyframes cd-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+}
+
+/* ---- Tài liệu ---- */
+.material-item__body { flex: 1; min-width: 0; }
+.material-item__name { overflow-wrap: anywhere; }
+.material-item__tags { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-1); }
+.material-item__empty { padding: var(--space-5); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md); font-size: var(--font-size-sm); color: var(--color-text-secondary); background-color: var(--color-surface-card); }
+.material-item__empty strong { display: block; color: var(--color-text-primary); margin-bottom: var(--space-1); }
+@media (max-width: 520px) {
+  .material-item { flex-wrap: wrap; }
+  .material-item .btn { margin-left: calc(var(--space-10) + var(--space-4)); }
+}
+
+/* ---- Lịch buổi (timeline) ---- */
+.cd-sess__meta { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--space-1); }
+.cd-sess__row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-1); }
+.timeline__item--next .timeline__title { color: var(--color-brand-700); }
+
+/* ---- Khung xương ---- */
+.cd-skel { height: 4.5rem; border-radius: var(--radius-md); background: linear-gradient(90deg, var(--color-neutral-100), var(--color-neutral-50), var(--color-neutral-100)); background-size: 200% 100%; list-style: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .cd-skel { animation: cd-shimmer 1.4s linear infinite; }
+  @keyframes cd-shimmer { to { background-position: -200% 0; } }
+}

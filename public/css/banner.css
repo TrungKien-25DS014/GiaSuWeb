@@ -1,0 +1,56 @@
+/**
+ * Banner trang (do Admin quản lý) — partials/page-banner.blade.php, trang /tutors, /student/courses và /admin/banners.
+ * Ảnh luôn phủ kín khung (object-fit: cover, căn giữa) nên KHÔNG bị kéo giãn/méo với mọi tỉ lệ; chiều cao khung
+ * co theo màn hình để không chiếm quá nhiều chỗ trước danh sách.
+ */
+.pb {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; height: clamp(132px, 22vw, 260px);
+  margin-block: var(--space-6) 0;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-brand-100);
+  box-shadow: var(--shadow-sm);
+}
+.pb__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+
+/* Chưa cấu hình ảnh: nền dự phòng cùng bảng màu thương hiệu */
+.pb--fallback {
+  background:
+    radial-gradient(circle at 10% 15%, rgba(255, 255, 255, .65) 0, transparent 36%),
+    radial-gradient(circle at 90% 85%, rgba(37, 99, 235, .20) 0, transparent 44%),
+    radial-gradient(circle at 70% 10%, rgba(237, 126, 29, .12) 0, transparent 30%),
+    linear-gradient(120deg, var(--color-brand-100), var(--color-brand-50) 58%, var(--color-accent-50));
+}
+
+@media (max-width: 767px) {
+  .pb { height: clamp(120px, 34vw, 170px); border-radius: var(--radius-lg); margin-top: var(--space-4); }
+}
+
+/* ---------- Trang quản trị /admin/banners ---------- */
+.ab-list { display: grid; gap: var(--space-6); }
+.ab-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.ab-card__title { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+.ab-preview { margin-top: var(--space-5); }
+.ab-preview__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); margin-bottom: var(--space-2); }
+.pb.ab-preview__frame { margin: 0 0 var(--space-2); height: clamp(120px, 20vw, 220px); }
+.ab-form { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); max-width: 36rem; }
+.ab-error { color: var(--color-danger); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.ab-error[hidden] { display: none; }
+.ab-actions { margin-top: var(--space-2); }
+.ab-actions .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.ab-remove { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-border-default); }
+
+/* ---- Banner trang chủ (slot "home"): trượt tự động, không vỡ bố cục khi ảnh khác tỉ lệ ---- */
+.hb { padding: var(--space-6) 0 0; }
+.hb__viewport { position: relative; aspect-ratio: 16 / 5; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface-card); }
+.hb__slide { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.hb__slide.is-active { opacity: 1; pointer-events: auto; }
+.hb__slide a { display: block; width: 100%; height: 100%; }
+.hb__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hb__dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 8px; }
+.hb__dot { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; background: rgba(255,255,255,.6); cursor: pointer; }
+.hb__dot.is-active { background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.25); }
+@media (max-width: 640px) { .hb__viewport { aspect-ratio: 16 / 7; } }
+@media (prefers-reduced-motion: reduce) { .hb__slide { transition: none; } }
+.ab-item { margin-top: var(--space-5); }

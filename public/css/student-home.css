@@ -1,0 +1,259 @@
+/**
+ * Trang chủ Học viên (student/dashboard.blade.php) — chỉ nạp ở trang này qua @push('styles').
+ * Mọi selector đều có tiền tố .sh- hoặc nằm dưới #student-home để không ảnh hưởng trang khác.
+ * Màu/khoảng cách/bo góc lấy từ design-tokens.css; chỉ bổ sung bảng màu xanh lá cục bộ.
+ */
+.sh {
+  --sh-p-50: #F1F7FF;
+  --sh-p-100: #DCEBFE;
+  --sh-p-200: #B9D4FB;
+  --sh-p-500: #2F6FEB;
+  --sh-p-600: #2563EB;
+  --sh-p-700: #1D4ED8;
+  --sh-green-50: #F1FAF4;
+  --sh-green-100: #E1F4E7;
+  --sh-green-500: #22A55A;
+  --sh-green-600: #188A49;
+  --sh-blue-50: #EBF2FE;
+  --sh-blue-600: var(--color-brand-600);
+  --sh-coral-50: #FFEFE8;
+  --sh-coral-600: #D9532B;
+  --sh-amber-50: #FEF5E1;
+  --sh-amber-700: #A96A06;
+  --sh-radius: var(--radius-lg);
+  --sh-border: var(--color-neutral-100);
+  --sh-shadow: 0 1px 2px rgba(17, 17, 20, .04), 0 6px 18px -8px rgba(17, 17, 20, .10);
+  --sh-shadow-hover: 0 2px 4px rgba(17, 17, 20, .05), 0 16px 30px -12px rgba(17, 17, 20, .18);
+}
+
+/* ---------- Layout section ---------- */
+.sh-section { padding-block: var(--space-8); }
+.sh-section--last { padding-bottom: var(--space-4); }
+.sh-section__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); flex-wrap: wrap; }
+.sh-section__title { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); letter-spacing: var(--letter-spacing-tight); }
+.sh-section__subtitle { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-top: var(--space-1); max-width: 62ch; }
+.sh-section__actions { display: flex; gap: var(--space-5); align-items: center; flex-wrap: wrap; }
+.sh-link { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); color: var(--sh-p-600); white-space: nowrap; }
+.sh-link:hover { color: var(--sh-p-700); text-decoration: underline; }
+.sh-link--btn { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+
+/* ---------- Buttons ---------- */
+.sh-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); border: 1px solid transparent;
+  font: inherit; font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); line-height: 1.2; cursor: pointer;
+  transition: background-color var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard),
+              box-shadow var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard);
+}
+.sh-btn:active { transform: translateY(1px); }
+.sh-btn--primary { background: var(--sh-p-600); color: #fff; box-shadow: 0 6px 16px -6px rgba(37, 99, 235, .55); }
+.sh-btn--primary:hover { background: var(--sh-p-700); transform: translateY(-1px); color: #fff; }
+.sh-btn--ghost { background: #fff; color: var(--color-text-primary); border-color: var(--color-neutral-200); }
+.sh-btn--ghost:hover { border-color: var(--sh-p-500); color: var(--sh-p-700); }
+.sh-btn--lg { padding: var(--space-4) var(--space-6); font-size: var(--font-size-base); border-radius: var(--radius-lg); }
+.sh-btn--block { width: 100%; }
+.sh-btn--disabled { background: var(--color-neutral-100); color: var(--color-text-tertiary); cursor: not-allowed; box-shadow: none; }
+.sh-btn:focus-visible, .sh-link:focus-visible { outline: 2px solid var(--sh-p-500); outline-offset: 2px; box-shadow: none; }
+
+/* ---------- Pills ---------- */
+.sh-pill { display: inline-flex; align-items: center; padding: 3px var(--space-3); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); background: #fff; }
+.sh-pill--success { color: var(--sh-p-700); }
+.sh-pill--warning { color: var(--color-warning); }
+.sh-pill--danger { color: var(--color-danger); }
+.sh-pill--neutral { color: var(--color-text-secondary); }
+
+/* ---------- Hero: dùng lại .hero-video / .hero-btn / .hero-stats của components.css (giống trang index) ---------- */
+.main-content.sh-main { padding-block: 0 var(--space-12); }
+.sh-hero__hint { align-self: center; font-size: var(--font-size-sm); color: rgba(255, 255, 255, .9); text-shadow: 0 1px 8px rgba(0, 0, 0, .4); }
+.hero-stats__value small { font-size: .5em; font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .9); }
+.hero-stats__value.sh-hero-stats__value--empty { font-size: clamp(1.1rem, 2vw, var(--font-size-lg)); font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .85); }
+
+/* ---------- Bản đồ + gia sư nổi bật: chỉ chỉnh vỏ ngoài, không đụng canvas / logic ---------- */
+#student-home .map-panel { border-radius: var(--radius-xl); box-shadow: var(--sh-shadow); border-color: var(--sh-border); }
+#student-home .map-panel__filters .tag--active { background: var(--sh-p-600); border-color: var(--sh-p-600); color: #fff; }
+#student-home .sh-tutors .tutor-card { border-radius: var(--sh-radius); border-color: var(--sh-border); box-shadow: var(--sh-shadow); }
+#student-home .sh-tutors .tutor-card:hover { transform: translateY(-3px); box-shadow: var(--sh-shadow-hover); }
+#student-home .sh-tutors .tutor-card .btn--secondary { background: var(--sh-p-50); color: var(--sh-p-700); }
+#student-home .sh-tutors .tutor-card .btn--secondary:hover { background: var(--sh-p-100); }
+
+/* ---------- Khóa học của tôi: tab + lưới card (bố cục tham khảo CodeLearn) ---------- */
+.sh-ctabs { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); border-bottom: 1px solid var(--sh-border); margin-bottom: var(--space-6); }
+.sh-ctabs__list { display: flex; gap: var(--space-8); }
+.sh-ctab { position: relative; background: none; border: 0; padding: var(--space-3) 0; font: inherit; font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); color: var(--color-text-secondary); cursor: pointer; transition: color var(--duration-base) var(--ease-standard); }
+.sh-ctab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--sh-p-600); transform: scaleX(0); transition: transform var(--duration-slow) var(--ease-out); }
+.sh-ctab:hover { color: var(--color-text-primary); }
+.sh-ctab.is-active { color: var(--sh-p-700); }
+.sh-ctab.is-active::after { transform: scaleX(1); }
+.sh-ctab:focus-visible { outline: 2px solid var(--sh-p-500); outline-offset: 4px; border-radius: 4px; }
+.sh-ctabs__all { padding-bottom: var(--space-3); color: var(--color-text-primary); }
+/* Bản tĩnh (trang /student/courses): luôn hiện, tab là liên kết lọc phía server */
+.sh-ctabs.sh-ctabs--static { display: flex; }
+a.sh-ctab { text-decoration: none; display: inline-block; }
+.sh-cnote { margin: calc(var(--space-2) * -1) 0 var(--space-4); font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+.sh-cnote--end { margin: var(--space-4) 0 0; text-align: center; }
+
+.sh-cpanel__nojs-title { margin-bottom: var(--space-4); font-size: var(--font-size-base); font-weight: var(--font-weight-bold); }
+/* Có JS: chỉ hiện panel đang chọn, ẩn tiêu đề dự phòng, ẩn card vượt số lượng ban đầu. Không JS: hiện đủ cả hai danh sách. */
+.sh-ctabs { display: none; }
+.sh-cjs .sh-ctabs { display: flex; }
+.sh-cjs .sh-cpanel__nojs-title { display: none; }
+.sh-cjs .sh-cpanel:not(.is-active) { display: none; }
+.sh-cjs .sh-cpanel:not(.is-expanded) .sh-cc.is-extra { display: none; }
+.sh-cpanel + .sh-cpanel { margin-top: var(--space-8); }
+.sh-cjs .sh-cpanel + .sh-cpanel { margin-top: 0; }
+
+.sh-cgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); padding-top: 8px; /* chừa chỗ cho hiệu ứng nâng card, tránh bị cắt */ }
+.sh-cc {
+  position: relative; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--sh-border); border-radius: var(--sh-radius);
+  box-shadow: var(--sh-shadow); overflow: hidden;
+  transition: transform var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out), border-color var(--duration-base) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sh-cc:hover { transform: translateY(-6px); box-shadow: var(--sh-shadow-hover); border-color: var(--sh-p-200); z-index: 2; }
+}
+.sh-cc:focus-within { box-shadow: var(--sh-shadow-hover), 0 0 0 3px var(--sh-p-200); }
+.sh-cc__banner { position: relative; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; }
+.sh-cc__banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sh-cc__status { position: absolute; top: var(--space-3); left: var(--space-3); box-shadow: var(--shadow-xs); }
+.sh-art { width: 38%; max-width: 130px; height: auto; position: relative; }
+.sh-cc--green .sh-cc__banner { background: linear-gradient(135deg, var(--sh-green-100), #C5EBD2); color: var(--sh-green-600); }
+.sh-cc--blue .sh-cc__banner { background: linear-gradient(135deg, var(--sh-blue-50), #CFE0FC); color: var(--sh-blue-600); }
+.sh-cc--coral .sh-cc__banner { background: linear-gradient(135deg, var(--sh-coral-50), #FFD9C9); color: var(--sh-coral-600); }
+.sh-cc__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-3); flex: 1; }
+.sh-cc__body > * { max-width: 100%; }
+.sh-cc__tag { padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--sh-p-100); color: var(--sh-p-700); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.sh-cc__title { font-size: var(--font-size-base); font-weight: var(--font-weight-bold); line-height: var(--line-height-snug); overflow-wrap: anywhere; }
+/* Cả card là vùng bấm: link ở tiêu đề phủ kín card; nút Đăng ký nằm trên lớp phủ */
+.sh-cc__link { color: inherit; }
+.sh-cc__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.sh-cc__link:hover { color: var(--sh-p-700); }
+.sh-cc__link:focus-visible { outline: none; }
+.sh-cc__link:focus-visible::after { outline: 2px solid var(--sh-p-500); outline-offset: -2px; border-radius: var(--sh-radius); }
+.sh-cc__tutor { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.sh-cc__tutor .avatar { width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); object-fit: cover; }
+.sh-cc__desc { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-snug); }
+.sh-cc__meta { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: var(--font-size-sm); color: var(--color-text-tertiary); }
+.sh-cc__rating { color: var(--sh-amber-700); font-weight: var(--font-weight-semibold); }
+.sh-cc__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-5); }
+.sh-cc__foot .sh-btn, .sh-cc__foot .sh-pill { position: relative; z-index: 2; }
+.sh-cc__foot .sh-btn--block { z-index: 0; }
+.sh-btn--sm { padding: var(--space-2) var(--space-4); }
+.sh-course__progress-label { display: flex; justify-content: space-between; font-size: var(--font-size-sm); color: var(--color-text-secondary); margin-bottom: var(--space-2); }
+.sh-course__progress-label strong { color: var(--color-text-primary); }
+.sh-course__progress { width: 100%; }
+.sh-progress { height: .5rem; background: var(--color-neutral-100); border-radius: var(--radius-full); overflow: hidden; }
+.sh-progress__fill { height: 100%; width: var(--w, 0%); background: var(--sh-p-500); border-radius: var(--radius-full); }
+.sh-cc--green .sh-progress__fill { background: var(--sh-green-500); }
+.sh-cc--coral .sh-progress__fill { background: var(--sh-coral-600); }
+.sh-course__lesson { font-size: var(--font-size-sm); color: var(--color-text-secondary); line-height: var(--line-height-snug); }
+.sh-course__lesson span { display: block; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); text-transform: uppercase; letter-spacing: var(--letter-spacing-wide); color: var(--color-text-tertiary); }
+
+/* ---------- Empty state ---------- */
+.sh-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding: var(--space-10) var(--space-6); text-align: center; background: var(--sh-p-50); border: 1px dashed var(--sh-p-200); border-radius: var(--sh-radius); }
+.sh-empty__icon { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-full); background: #fff; color: var(--sh-p-600); display: grid; place-items: center; }
+.sh-empty__text { color: var(--color-text-secondary); max-width: 44ch; }
+
+/* ---------- Notifications ---------- */
+.sh-notifs { background: #fff; border: 1px solid var(--sh-border); border-radius: var(--sh-radius); box-shadow: var(--sh-shadow); overflow: hidden; }
+.sh-notif + .sh-notif { border-top: 1px solid var(--sh-border); }
+.sh-notif__main { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4) var(--space-5); color: inherit; transition: background-color var(--duration-fast) var(--ease-standard); }
+a.sh-notif__main:hover { background: var(--color-neutral-50); }
+.sh-notif.is-unread .sh-notif__main { background: var(--sh-p-50); }
+.sh-notif.is-unread a.sh-notif__main:hover { background: var(--sh-p-100); }
+.sh-notif__icon { flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-full); display: grid; place-items: center; }
+.sh-notif__icon--success { background: var(--color-success-light); color: var(--color-success); }
+.sh-notif__icon--danger { background: var(--color-danger-light); color: var(--color-danger); }
+.sh-notif__icon--info { background: var(--color-info-light); color: var(--color-info); }
+.sh-notif__icon--neutral { background: var(--color-neutral-100); color: var(--color-text-secondary); }
+.sh-notif__content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sh-notif__title { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); color: var(--color-text-primary); }
+.sh-notif__body { font-size: var(--font-size-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.sh-notif__time { font-size: var(--font-size-xs); color: var(--color-text-tertiary); margin-top: 2px; }
+.sh-notif__state { flex: none; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-tertiary); padding-top: 2px; }
+.sh-notif.is-unread .sh-notif__state { color: var(--sh-p-700); }
+.sh-notif.is-unread .sh-notif__state::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--sh-p-500); }
+
+
+/* ---------- Animation: dùng cơ chế data-reveal chung (components.css + public/js/reveal.js), không có bản riêng ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sh-btn, .sh-cc, .sh-ctab, .sh-ctab::after, #student-home .sh-tutors .tutor-card { transition: none; }
+  .sh-btn--primary:hover, .sh-cc:hover, #student-home .sh-tutors .tutor-card:hover { transform: none; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1099px) {
+  .sh-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .sh-section { padding-block: var(--space-6); }
+  .sh-section__head { align-items: flex-start; }
+}
+@media (max-width: 639px) {
+  .sh-cgrid { grid-template-columns: 1fr; }
+  .sh-ctabs__list { gap: var(--space-5); }
+  .sh-notif__main { padding: var(--space-4); }
+  .sh-notif__state { display: none; }
+}
+/* Dòng gọn "buổi tiếp theo · số tài liệu" trên thẻ khóa học */
+.sh-cc__next { margin-top: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-snug); }
+.sh-cc__next a { color: var(--color-brand-700); font-weight: var(--font-weight-semibold); text-decoration: underline; }
+
+
+/* ========================================================================
+   Merged page: Học tập (Khóa học + Lịch học) — #student-learn
+   Segmented-control tabs, shared "next session", fade-in panel transitions.
+   Màu sắc đồng bộ với trang chủ + gia sư (dùng chung --sh-p-*, design-tokens).
+   ======================================================================== */
+
+/* -- Page header -- */
+#student-learn { width: min(96%, 1600px); max-width: none; padding-bottom: var(--space-10); }
+.sl-head { margin-bottom: var(--space-5); padding-top: var(--space-2); text-align: center; }
+.sl-head__title {
+  font-family: var(--font-display); font-weight: var(--font-weight-bold);
+  font-size: clamp(1.5rem, 3vw, var(--font-size-2xl));
+  letter-spacing: var(--letter-spacing-tight);
+  color: var(--color-text-primary);
+}
+.sl-head__desc { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: var(--space-1) auto 0; }
+
+/* -- Segmented-control tab switcher -- */
+.sl-tabs-wrap { display: flex; justify-content: center; margin-bottom: var(--space-6); }
+.sl-tabs {
+  position: relative; display: flex; width: 100%; padding: 5px;
+  background: var(--sh-p-50); border: 1px solid var(--sh-p-100); border-radius: 12px;
+}
+.sl-tab {
+  position: relative; z-index: 1;
+  display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: var(--space-2);
+  padding: 10px 24px; background: none; border: 0; border-radius: 8px;
+  font: inherit; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary); cursor: pointer; white-space: nowrap;
+  transition: color var(--duration-base) var(--ease-standard);
+}
+.sl-tab:hover { color: var(--color-text-primary); }
+.sl-tab.is-active { color: var(--sh-p-700); }
+.sl-tab:focus-visible { outline: 2px solid var(--sh-p-500); outline-offset: 2px; border-radius: 8px; }
+.sl-tab svg { width: 16px; height: 16px; flex-shrink: 0; }
+.sl-tab__indicator {
+  position: absolute; top: 5px; height: calc(100% - 10px);
+  background: #fff; border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 2px 8px rgba(0, 0, 0, .04);
+  transition: left .3s cubic-bezier(.4, 0, .2, 1), width .3s cubic-bezier(.4, 0, .2, 1);
+  pointer-events: none;
+}
+
+/* -- Tab panels -- */
+.sl-panel { display: none; }
+.sl-panel.is-active { display: block; animation: sl-fadein .25s ease-out; }
+@keyframes sl-fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* -- Responsive -- */
+@media (max-width: 639px) {
+  #student-learn { width: 100%; padding-inline: var(--space-4); }
+  .sl-tabs { width: 100%; display: flex; }
+  .sl-tab { flex: 1; justify-content: center; padding: 10px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-tab__indicator { transition: none; }
+  .sl-panel.is-active { animation: none; }
+}
