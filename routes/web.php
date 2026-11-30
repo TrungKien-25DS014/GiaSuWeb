@@ -45,6 +45,7 @@ Route::middleware(['auth', 'active', 'presence'])->group(function () {
 // ------------------------------------------------------------------ Học sinh
 Route::middleware(['auth', 'active', 'presence', 'role:student'])->group(function () {
     Route::get('/student', [StudentController::class, 'dashboard'])->name('student.dashboard');
+    Route::post('/student/check-in', [StudentController::class, 'checkIn'])->name('student.check-in');
     Route::get('/student/courses', [StudentController::class, 'courses'])->name('student.courses');
     Route::get('/student/courses/{enrollment}', [StudentController::class, 'courseShow'])->name('student.courses.show')->whereUuid('enrollment');
     Route::get('/student/schedule', function () {

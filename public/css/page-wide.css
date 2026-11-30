@@ -14,6 +14,12 @@ body.page-wide .container,
 }
 body.page-wide .container { padding-inline: 0; }
 
+body.page-wide .site-header .site-header__bar {
+  width: 100%;
+  max-width: 1200px;
+  padding-inline: var(--space-6);
+}
+
 /* Tablet: container vẫn rộng nhưng chừa lề nhỏ cố định. */
 @media (max-width: 1023px) {
   body.page-wide .container,

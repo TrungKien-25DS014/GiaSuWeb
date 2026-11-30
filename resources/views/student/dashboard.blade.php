@@ -19,10 +19,8 @@
       '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/>'],
     ['blue', 'Thời gian học tuần này', $studyTime, null,
       '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'],
-    ['coral', 'Chuỗi ngày học liên tiếp', $studyStreakDays, 'ngày',
-      '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1.5 2 2 2 0-3-1-5 1-8Z"/>'],
-    ['amber', 'Điểm XP tích lũy', $xpPoints, 'XP',
-      '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/>'],
+    ['coral', 'Chuỗi hiện tại', $studyStreakDays, 'ngày',
+      '<path d="M12.1 2.3c.6 3.3 4.1 5 4.1 9.1 1.1-.8 1.6-1.8 1.7-3.1 2.2 2.1 3.8 4.6 3.8 7.3a9.7 9.7 0 0 1-19.4 0c0-3.8 2.2-6.8 5-9.2-.1 2.2.3 3.8 1.4 4.8 1.4-2.7 2-5.6 3.4-8.9Z"/>'],
   ];
 
   $subjectTheme = ['Toán' => 'green', 'Tiếng Anh' => 'coral', 'Lập trình' => 'blue', 'Vật lý' => 'green'];
@@ -86,7 +84,7 @@
       </div>
     </div>
 
-    <dl class="hero-stats" aria-label="Thống kê học tập">
+    <dl class="hero-stats hero-stats--glass" aria-label="Thống kê học tập" data-reveal="fade-up">
       @foreach($stats as [$tone, $label, $value, $unit, $icon])
         <div class="hero-stats__item">
           <dt class="hero-stats__label">{{ $label }}</dt>
@@ -103,11 +101,93 @@
   <div class="container">
   @include('components.flash')
 
-  {{-- ============ KHU VỰC 3: GIA SƯ (lưới 10 gia sư ngẫu nhiên, thay cho bản đồ lớn) ============ --}}
+  {{-- ============ KHU VỰC 3: VƯỜN HỌC TẬP ============ --}}
+  @php
+    $progress = $learningProgress;
+    $stageNumber = str_pad((string) ($progress['stage_index'] + 1), 2, '0', STR_PAD_LEFT);
+    $plantLevel = $progress['stage_index'] + 1;
+    $plantImage = match ($plantLevel) {
+      1 => 'lv2.png',
+      2 => 'lv1.png',
+      default => 'lv3.png',
+    };
+  @endphp
+  <section class="sh-section sh-garden" id="learning-garden" aria-labelledby="garden-heading">
+    <div class="sh-section__head" data-reveal="fade-up">
+      <div>
+        <h2 class="sh-section__title" id="garden-heading">Vườn học tập</h2>
+      </div>
+    </div>
+
+    <div class="sh-garden__layout">
+      <div class="sh-garden__details">
+        <article class="sh-garden__streak-card" aria-label="Chuỗi ngày điểm danh">
+          <div class="sh-garden__streak-summary">
+            <span class="sh-garden__flame" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 3.2c.2 3.1-1.1 4.5-2.3 6.2-1.3 1.8-2.1 3.4-2.1 5.3a6.2 6.2 0 0 0 12.4 0c0-3.6-2.4-6.1-5.5-9.4-.2 2-.9 3.1-1.8 3.9-.1-2.1-.3-4-0.7-6Z"/><path d="M12 18.8c1.4 0 2.5-1.1 2.5-2.5 0-1-.7-1.9-1.7-3.1-.3 1-.7 1.6-1.4 2.2-.7.6-1.1 1.2-1.1 1.9 0 .8.8 1.5 1.7 1.5Z"/></svg>
+            </span>
+            <p class="sh-garden__streak-count">
+              <strong>{{ $progress['streak_days'] }}</strong>
+              <span>ngày điểm danh<br>liên tiếp</span>
+            </p>
+          </div>
+          <p class="sh-garden__message">
+            @if($progress['checked_in_today'])
+              Bạn đã điểm danh hôm nay. Hẹn bạn ngày mai!
+            @elseif($progress['streak_broken'])
+              Bạn đã bỏ lỡ hôm qua; chuỗi cũ đã kết thúc. Điểm danh hôm nay để bắt đầu lại.
+            @elseif($progress['streak_days'] > 0)
+              Điểm danh hôm nay để giữ chuỗi của bạn.
+            @else
+              Điểm danh hôm nay để bắt đầu chuỗi của bạn.
+            @endif
+          </p>
+          <ol class="sh-garden__week" aria-label="Ngày đã điểm danh trong tuần này">
+            @foreach($progress['week_activity'] as $day)
+              <li class="{{ $day['completed'] ? 'is-complete' : '' }}{{ $day['is_today'] ? ' is-today' : '' }}"
+                  aria-label="{{ $day['label'] }}{{ $day['completed'] ? ': đã điểm danh' : ': chưa điểm danh' }}{{ $day['is_today'] ? ', hôm nay' : '' }}">
+                <span>{{ $day['label'] }}</span><i aria-hidden="true"></i><small aria-hidden="true">{{ $day['is_today'] ? 'Hôm nay' : '' }}</small>
+              </li>
+            @endforeach
+          </ol>
+          <form class="sh-garden__checkin" method="POST" action="{{ route('student.check-in') }}">
+            @csrf
+            <button type="submit" class="sh-garden__checkin-button" @disabled(! $canCheckIn)>
+              @if($progress['checked_in_today'])
+                Đã điểm danh
+              @else
+                Điểm danh
+              @endif
+            </button>
+          </form>
+        </article>
+      </div>
+
+      <aside class="sh-garden__plant-card" aria-label="Cây học tập: {{ $progress['current_stage'] }}">
+        <span class="sh-garden__plant-glow" aria-hidden="true"></span>
+        <span class="sh-garden__sparkles" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+        <p class="sh-garden__plant-stage">Giai đoạn {{ $stageNumber }}</p>
+        <h3>{{ $progress['current_stage'] }}</h3>
+        <img
+          class="sh-garden__plant sh-garden__plant--level-{{ $plantLevel }}"
+          src="{{ asset('images/garden/'.$plantImage) }}"
+          alt="Cây sách học tập ở cấp độ {{ $plantLevel }}"
+          loading="lazy"
+          decoding="async"
+        >
+        <span class="sh-garden__plant-caption">Mỗi lần điểm danh giúp cây lớn thêm</span>
+      </aside>
+    </div>
+  </section>
+
+  {{-- ============ KHU VỰC 4: GIA SƯ GỢI Ý (nổi bật trước, cùng kiểu card /tutors) ============ --}}
   <section class="sh-section" id="teacher-map" aria-labelledby="tutors-grid-heading">
     <div class="sh-section__head" data-reveal="fade-up">
       <div>
         <h2 class="sh-section__title" id="tutors-grid-heading">Gia sư dành cho bạn</h2>
+        <p class="sh-section__subtitle">Gia sư nổi bật được ưu tiên cùng các hồ sơ công khai khác.</p>
       </div>
       <a href="{{ route('tutors.index') }}" class="sh-link">Xem tất cả gia sư →</a>
     </div>
@@ -117,30 +197,14 @@
         <p class="sh-empty__text">Chưa có gia sư nào được hiển thị công khai.</p>
       </div>
     @else
-      <ul class="tc-grid" id="home-tutor-grid" role="list">
-        @foreach($tutors as $i => $tutor)
-          @include('partials.tutor-grid-card', ['tutor' => $tutor, 'delay' => ($i % 5) * 70])
-        @endforeach
-      </ul>
-    @endif
-  </section>
-
-  {{-- ============ KHU VỰC 4: GIA SƯ NỔI BẬT TUẦN NÀY (giữ nguyên dữ liệu + partial) ============ --}}
-  <section class="sh-section" aria-labelledby="tutors-heading">
-    <div class="sh-section__head" data-reveal="fade-up">
-      <div>
-        <h2 class="sh-section__title" id="tutors-heading">Gia sư nổi bật tuần này</h2>
+      <div class="ts-page ts-library">
+        <ul class="tc-grid ts-grid" id="home-tutor-grid" role="list">
+          @foreach($tutors as $i => $tutor)
+            @include('partials.tutor-scholar-card', ['tutor' => $tutor, 'delay' => ($i % 5) * 70])
+          @endforeach
+        </ul>
       </div>
-      <a href="{{ route('tutors.index') }}" class="sh-link">Xem tất cả →</a>
-    </div>
-
-    <div class="grid grid--3 sh-tutors" id="featured-tutors-grid" data-reveal="fade-up" data-reveal-delay="80">
-      @forelse($featuredCourses as $course)
-        @include('partials.tutor-card', ['course' => $course, 'mode' => 'student'])
-      @empty
-        <p class="text-secondary text-sm">Chưa có khóa học nổi bật.</p>
-      @endforelse
-    </div>
+    @endif
   </section>
 
   {{-- ============ KHU VỰC 5: TIẾP NỐI HÀNH TRÌNH HỌC TẬP ============ --}}
@@ -148,11 +212,12 @@
     <div class="sh-section__head" data-reveal="fade-up">
       <div>
         <h2 class="sh-section__title" id="journey-heading">Tiếp nối hành trình học tập</h2>
+        <p class="sh-section__subtitle">Một chút tập trung, thật nhiều tiến bộ.</p>
       </div>
     </div>
 
     @php
-      $initialCards = 4; // 1 hàng trên màn hình rộng; phần còn lại mở bằng "Xem tất cả"
+      $initialCards = 5; // 1 hàng trên màn hình rộng; phần còn lại mở bằng "Xem tất cả"
       $activeTab = $suggestedCourses->isEmpty() && $learning->isNotEmpty() ? 'learning' : 'suggested';
     @endphp
 
@@ -187,41 +252,18 @@
               $seatsLeft = $course->max_students === null ? null : max(0, $course->max_students - $course->seats_taken);
               $detailUrl = route('student.dashboard', ['teacher_id' => $course->teacher_id]).'#teacher-map';
             @endphp
-            <article class="sh-cc sh-cc--{{ $tone }}{{ $i >= $initialCards ? ' is-extra' : '' }}" data-reveal="fade-up" data-reveal-delay="{{ ($i % 4) * 90 }}">
-              <div class="sh-cc__banner">
-                @if($course->thumbnail_url)
-                  <img src="{{ $course->thumbnail_url }}" alt="" loading="lazy" onerror="this.remove()">
-                @endif
-                @include('partials.subject-art', ['subject' => $course->subject])
-              </div>
-              <div class="sh-cc__body">
-                <span class="sh-cc__tag">Khóa học</span>
-                <h3 class="sh-cc__title"><a class="sh-cc__link" href="{{ $detailUrl }}">{{ $course->subject }}</a></h3>
-                <p class="sh-cc__tutor">
-                  <img class="avatar avatar--sm" src="{{ $tUser?->avatar_url ?: 'https://i.pravatar.cc/64?u='.($course->teacher_id ?? $course->id) }}" alt="" loading="lazy">
-                  <span>{{ $tUser?->full_name ?: 'Gia sư' }}</span>
-                </p>
-                @if($course->description)
-                  <p class="sh-cc__desc">{{ \Illuminate\Support\Str::limit($course->description, 90) }}</p>
-                @endif
-                <p class="sh-cc__meta">
-                  <span>{{ $course->num_live_sessions }} buổi livestream</span>
-                  @if($rating > 0)<span class="sh-cc__rating" aria-label="{{ number_format($rating, 1) }} trên 5 sao">★ {{ number_format($rating, 1) }}</span>@endif
-                </p>
-              </div>
-              <div class="sh-cc__foot">
-                @if($seatsLeft !== null)
-                  <span class="sh-pill {{ $seatsLeft > 0 ? 'sh-pill--success' : 'sh-pill--warning' }}">{{ $seatsLeft > 0 ? 'Còn '.$seatsLeft.' chỗ' : 'Hết chỗ' }}</span>
-                @else
-                  <span class="sh-pill sh-pill--success">Còn chỗ</span>
-                @endif
-                @if($seatsLeft !== null && $seatsLeft <= 0)
-                  <span class="sh-btn sh-btn--sm sh-btn--disabled" aria-disabled="true">Hết chỗ</span>
-                @else
-                  <button type="button" class="sh-btn sh-btn--sm sh-btn--primary" data-enroll-course="{{ $course->id }}">Đăng ký ngay</button>
-                @endif
-              </div>
-            </article>
+            @include('partials.course-reference-card', [
+              'course' => $course,
+              'teacherUser' => $tUser,
+              'rating' => $rating,
+              'seatsLeft' => $seatsLeft,
+              'linkHref' => $detailUrl,
+              'actionType' => 'enroll',
+              'actionText' => 'Đăng ký ngay',
+              'actionDisabled' => $seatsLeft !== null && $seatsLeft <= 0,
+              'cardClass' => 'sh-cc sh-cc--'.$tone.($i >= $initialCards ? ' is-extra' : ''),
+              'revealDelay' => ($i % 4) * 90,
+            ])
           @endforeach
         </div>
         @if($suggestedHasMore)
@@ -393,7 +435,8 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/student-home.css') }}">
+<link rel="stylesheet" href="{{ asset('css/tutors-scholar.css') }}?v={{ filemtime(public_path('css/tutors-scholar.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/student-home.css') }}?v={{ filemtime(public_path('css/student-home.css')) }}">
 @endpush
 
 @push('scripts')

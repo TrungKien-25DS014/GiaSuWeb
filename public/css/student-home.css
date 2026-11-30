@@ -68,7 +68,98 @@
 .hero-stats__value small { font-size: .5em; font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .9); }
 .hero-stats__value.sh-hero-stats__value--empty { font-size: clamp(1.1rem, 2vw, var(--font-size-lg)); font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .85); }
 
-/* ---------- Bản đồ + gia sư nổi bật: chỉ chỉnh vỏ ngoài, không đụng canvas / logic ---------- */
+/* ---------- Vườn học tập ---------- */
+.sh-garden {
+  position: relative; overflow: visible; margin-top: 24px; padding: 0;
+  color: #27264B; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.sh-garden .sh-section__head { margin-bottom: var(--space-5); }
+.sh-garden .sh-section__title { position: relative; padding-left: 37px; color: #211A3A; font: 700 24px/1.2 Georgia, "Times New Roman", serif; }
+.sh-garden .sh-section__title::before { position: absolute; top: 50%; left: 0; width: 26px; height: 2px; transform: translateY(-50%); background: #D9A61D; content: ""; }
+.sh-garden__layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: var(--space-5); align-items: stretch; }
+.sh-garden__details { min-width: 0; display: grid; }
+.sh-garden__streak-card {
+  position: relative; display: flex; min-width: 0; min-height: 310px; flex-direction: column; overflow: hidden;
+  justify-content: space-between;
+  padding: 25px 20px 19px; border: 1px solid #E9DAB5; border-radius: 18px;
+  background: linear-gradient(110deg, #FFFEFA, #FFFDF8); box-shadow: 0 12px 28px -24px rgba(112, 78, 20, .5);
+}
+.sh-garden__streak-card::before { position: absolute; top: -1px; right: 0; left: 0; height: 5px; border-radius: 18px 18px 0 0; background: linear-gradient(90deg, #C89318, #F2C34F); content: ""; }
+.sh-garden__streak-summary { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: center; gap: 12px; }
+.sh-garden__flame { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #E4B642; border-radius: 50%; color: #B77C12; background: #FFFBF0; }
+.sh-garden__flame svg { display: block; width: 22px; height: 22px; }
+.sh-garden__streak-count { display: flex; align-items: center; gap: 10px; margin: 0; color: #30243D; font-size: 14px; font-weight: 700; line-height: 1.15; }
+.sh-garden__streak-count strong { color: #9B6B06; font: 700 34px/1 Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; }
+.sh-garden__message { min-height: 32px; margin: 15px 0 0; color: #69617D; font-size: 12px; line-height: 1.4; }
+.sh-garden__checkin { width: 100%; }
+.sh-garden__checkin-button {
+  width: 100%; min-height: 38px; padding: 8px 14px; border: 1px solid #C99A22; border-radius: 999px;
+  color: #493508; background: linear-gradient(110deg, #FFE98F 0%, #E7BD43 48%, #C99216 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 5px 12px rgba(170, 123, 16, .2);
+  font: 700 12px/1.2 var(--font-body); cursor: pointer;
+  transition: filter var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
+}
+.sh-garden__checkin-button:hover:not(:disabled) { filter: brightness(1.05) saturate(1.08); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), 0 7px 15px rgba(170, 123, 16, .28); }
+.sh-garden__checkin-button:focus-visible { outline: 3px solid rgba(201, 154, 34, .35); outline-offset: 3px; }
+.sh-garden__checkin-button:disabled { border-color: #D7B84F; color: #65501D; background: linear-gradient(110deg, #F5E3A7, #D8BD70); box-shadow: none; cursor: not-allowed; }
+.sh-garden__week { display: flex; width: 100%; justify-content: space-between; gap: 5px; list-style: none; margin: 22px 0 16px; padding: 0; }
+.sh-garden__week li { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 4px; color: #766D89; font-size: 10px; font-weight: 600; }
+.sh-garden__week i { display: grid; width: 32px; height: 32px; place-items: center; border: 1px dashed #DDD6E7; border-radius: 50%; background: #fff; }
+.sh-garden__week li.is-complete i { border-style: solid; border-color: #D4A128; background: #F8E8B4; }
+.sh-garden__week li.is-complete i::after { color: #8A6514; font-size: 12px; font-style: normal; content: "✓"; }
+.sh-garden__week li.is-today { color: #754F08; }
+.sh-garden__week li.is-today i { border: 1.5px solid #D49B16; background: #FFF7E0; box-shadow: 0 0 0 3px #FFF3D1; }
+.sh-garden__week li small { min-height: 11px; color: #997019; font-size: 9px; font-weight: 500; white-space: nowrap; }
+.sh-garden__plant-card {
+  position: relative; min-height: 310px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden; padding: var(--space-5); border: 1px solid rgba(226, 199, 123, .38); border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 43%, rgba(103, 69, 157, .46), transparent 53%), linear-gradient(155deg, #32176B, #211747 72%, #1E1A43);
+  box-shadow: 0 16px 32px -20px rgba(43, 24, 91, .64); text-align: center;
+}
+.sh-garden__plant-glow {
+  position: absolute; z-index: 0; top: 33%; left: 50%; width: 190px; height: 190px;
+  transform: translateX(-50%); border-radius: 50%; background: rgba(241, 190, 91, .22);
+  filter: blur(35px); animation: sh-garden-aura 5s ease-in-out infinite;
+}
+.sh-garden__plant-stage { position: relative; z-index: 2; margin: 0 0 var(--space-1); color: #F4D774; font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: .12em; text-transform: uppercase; }
+.sh-garden__plant-card h3 { position: relative; z-index: 2; margin: 0; color: #FFF9E9; font-size: var(--font-size-lg); text-shadow: 0 2px 14px rgba(255, 226, 146, .2); }
+.sh-garden__plant {
+  position: relative; z-index: 1; display: block; width: min(100%, 260px); max-height: 230px;
+  height: auto; margin-block: auto; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(10, 5, 28, .26));
+  animation: sh-garden-plant-float 4.8s ease-in-out infinite;
+}
+.sh-garden__sparkles { position: absolute; z-index: 3; inset: 20% 5% 18%; overflow: hidden; pointer-events: none; }
+.sh-garden__sparkles i {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #FFF3B0;
+  box-shadow: 0 0 5px 2px rgba(255, 227, 137, .62), 0 0 14px 5px rgba(207, 176, 255, .24);
+  animation: sh-garden-firefly 3.8s ease-in-out infinite;
+}
+.sh-garden__sparkles i:nth-child(1) { left: 12%; top: 52%; --drift: 12px; animation-delay: -.4s; }
+.sh-garden__sparkles i:nth-child(2) { left: 22%; top: 70%; --drift: -10px; animation-delay: -2.1s; }
+.sh-garden__sparkles i:nth-child(3) { left: 82%; top: 50%; --drift: 14px; animation-delay: -1.2s; }
+.sh-garden__sparkles i:nth-child(4) { left: 74%; top: 72%; --drift: -12px; animation-delay: -2.8s; }
+.sh-garden__sparkles i:nth-child(5) { left: 34%; top: 34%; --drift: 9px; animation-delay: -1.7s; }
+.sh-garden__sparkles i:nth-child(6) { left: 66%; top: 34%; --drift: -9px; animation-delay: -.8s; }
+.sh-garden__sparkles i:nth-child(7) { left: 8%; top: 36%; --drift: 15px; animation-delay: -2.5s; }
+.sh-garden__sparkles i:nth-child(8) { left: 91%; top: 38%; --drift: -14px; animation-delay: -1.4s; }
+.sh-garden__plant-caption { position: relative; z-index: 2; color: #F7F1DE; font-size: var(--font-size-xs); }
+@keyframes sh-garden-firefly {
+  0%, 100% { opacity: .14; transform: translate3d(0, 9px, 0) scale(.65); }
+  50% { opacity: 1; transform: translate3d(var(--drift), -13px, 0) scale(1.25); }
+}
+@keyframes sh-garden-aura {
+  0%, 100% { opacity: .62; transform: translateX(-50%) scale(.92); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.12); }
+}
+@keyframes sh-garden-plant-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-garden__plant-glow, .sh-garden__plant, .sh-garden__sparkles i { animation: none; }
+}
+
+/* ---------- Gia sư nổi bật: chỉ chỉnh vỏ ngoài, không đụng canvas / logic ---------- */
 #student-home .map-panel { border-radius: var(--radius-xl); box-shadow: var(--sh-shadow); border-color: var(--sh-border); }
 #student-home .map-panel__filters .tag--active { background: var(--sh-p-600); border-color: var(--sh-p-600); color: #fff; }
 #student-home .sh-tutors .tutor-card { border-radius: var(--sh-radius); border-color: var(--sh-border); box-shadow: var(--sh-shadow); }
@@ -102,7 +193,7 @@ a.sh-ctab { text-decoration: none; display: inline-block; }
 .sh-cpanel + .sh-cpanel { margin-top: var(--space-8); }
 .sh-cjs .sh-cpanel + .sh-cpanel { margin-top: 0; }
 
-.sh-cgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); padding-top: 8px; /* chừa chỗ cho hiệu ứng nâng card, tránh bị cắt */ }
+.sh-cgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-6); padding-top: 8px; /* chừa chỗ cho hiệu ứng nâng card, tránh bị cắt */ }
 .sh-cc {
   position: relative; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--sh-border); border-radius: var(--sh-radius);
   box-shadow: var(--sh-shadow); overflow: hidden;
@@ -181,18 +272,29 @@ a.sh-notif__main:hover { background: var(--color-neutral-50); }
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1099px) {
-  .sh-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1100px) and (max-width: 1199px) {
+  .sh-cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 769px) and (max-width: 1099px) {
+  .sh-cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
   .sh-section { padding-block: var(--space-6); }
   .sh-section__head { align-items: flex-start; }
+  .sh-garden__layout { grid-template-columns: 1fr; }
+  .sh-garden__plant-card { min-height: 270px; }
 }
 @media (max-width: 639px) {
-  .sh-cgrid { grid-template-columns: 1fr; }
+  .sh-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sh-ctabs__list { gap: var(--space-5); }
   .sh-notif__main { padding: var(--space-4); }
   .sh-notif__state { display: none; }
+  .sh-garden__streak-card { min-height: 0; padding: 22px 16px 17px; border-radius: 16px; }
+  .sh-garden__week { gap: 2px; margin-block: 18px 14px; }
+  .sh-garden__week i { width: 29px; height: 29px; }
+}
+@media (max-width: 479px) {
+  .sh-cgrid { grid-template-columns: 1fr; }
 }
 /* Dòng gọn "buổi tiếp theo · số tài liệu" trên thẻ khóa học */
 .sh-cc__next { margin-top: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-snug); }

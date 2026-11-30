@@ -1,0 +1,119 @@
+.body--home .main-content--home {
+  background: var(--color-surface-page);
+  overflow-x: clip;
+}
+
+.body--home .home-band {
+  padding-block: clamp(2.5rem, 4vw, 4.5rem);
+  background: var(--color-surface-page);
+}
+
+.body--home .home-band + .home-band {
+  padding-top: 0;
+}
+
+.body--home #todays-feed {
+  background: var(--color-surface-page);
+}
+
+.body--home .home-band .container {
+  width: min(96%, 2000px);
+  max-width: 2000px;
+  padding-inline: 0;
+}
+
+.body--home #teacher-map {
+  padding-top: clamp(2.25rem, 4vw, 3.75rem);
+}
+
+.body--home .home-head {
+  margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.body--home .home-eyebrow {
+  margin-bottom: .75rem;
+  letter-spacing: .1em;
+}
+
+.body--home .home-title {
+  max-width: 24ch;
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  line-height: 1.15;
+}
+
+.body--home .home-section-desc {
+  margin-top: .75rem;
+  max-width: 62ch;
+  color: var(--color-text-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+.home-course-grid {
+  align-items: stretch;
+}
+
+.home-course-card {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-course-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--color-brand-200);
+  }
+}
+
+.body--home #home-roadmap {
+  padding-block: clamp(2.5rem, 4vw, 3.5rem);
+}
+
+.body--home #home-roadmap .container {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.body--home #home-roadmap .roadmap__media img,
+.body--home #home-roadmap .roadmap__placeholder {
+  aspect-ratio: 1.15;
+  border-radius: 1.5rem;
+  box-shadow: 0 16px 38px rgba(27, 55, 105, .12);
+}
+
+.body--home #todays-feed {
+  padding-block: clamp(2.5rem, 4vw, 3.5rem);
+}
+
+.body--home #todays-feed .feed-list {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  border-color: rgba(37, 99, 235, .1);
+  box-shadow: 0 12px 32px rgba(27, 55, 105, .06);
+}
+
+@media (max-width: 1023px) {
+  .body--home .home-band .container {
+    width: calc(100% - var(--space-8));
+  }
+}
+
+@media (max-width: 768px) {
+  .body--home #home-roadmap .roadmap__media img,
+  .body--home #home-roadmap .roadmap__placeholder {
+    aspect-ratio: 1.35;
+  }
+}
+
+@media (max-width: 639px) {
+  .body--home .home-band .container {
+    width: calc(100% - var(--space-6));
+  }
+}
+

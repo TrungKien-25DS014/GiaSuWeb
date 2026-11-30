@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\Post;
 use App\Models\StudentAchievement;
 use App\Models\TeacherProfile;
+use App\Models\TeacherRating;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,6 +59,47 @@ class PublicContentService
         return $this->markOnline(
             $this->withCardData($this->publicTutorsQuery())->inRandomOrder()->limit($limit)->get()
         );
+    }
+
+    /**
+     * Gia sư cho trang chủ: xếp gia sư nổi bật trước, sau đó bổ sung ngẫu nhiên và không lặp hồ sơ.
+     */
+    public function homepageTutors(int $limit = 10, int $featuredLimit = 4): Collection
+    {
+        if ($limit < 1) {
+            return new Collection;
+        }
+
+        $featuredIds = $featuredLimit > 0
+            ? $this->featuredTutors($featuredLimit)->pluck('teacher_id')->all()
+            : [];
+        $featuredById = $featuredIds === []
+            ? new Collection
+            : $this->withCardData($this->publicTutorsQuery()->whereIn('id', $featuredIds))->get()->keyBy('id');
+
+        $featured = new Collection(collect($featuredIds)
+            ->map(function ($id) use ($featuredById) {
+                $teacher = $featuredById->get($id);
+                $teacher?->setAttribute('is_featured', true);
+
+                return $teacher;
+            })
+            ->filter()
+            ->values()
+            ->all());
+
+        $remaining = $limit - $featured->count();
+        $random = new Collection;
+        if ($remaining > 0) {
+            $query = $this->publicTutorsQuery();
+            if ($featuredIds !== []) {
+                $query->whereNotIn('id', $featuredIds);
+            }
+
+            $random = $this->withCardData($query)->inRandomOrder()->limit($remaining)->get();
+        }
+
+        return $this->markOnline($featured->concat($random)->take($limit)->values());
     }
 
     /**
@@ -197,6 +239,35 @@ class PublicContentService
     public function openCoursesCount(): int
     {
         return $this->publishedCoursesQuery()->count();
+    }
+
+    /** Hồ sơ gia sư được duyệt và tài khoản còn hoạt động. */
+    public function publicTutorsCount(): int
+    {
+        return $this->publicTutorsQuery()->count();
+    }
+
+    /** Lượt đăng ký hoàn tất khóa học của gia sư công khai, đang hoạt động. */
+    public function completedPublicEnrollmentsCount(): int
+    {
+        return Enrollment::query()
+            ->where('status', 'completed')
+            ->whereHas('course.teacher', fn ($teacher) => $teacher
+                ->where('review_status', 'approved')
+                ->whereHas('user', fn ($user) => $user->where('status', 'active')))
+            ->count();
+    }
+
+    /** Điểm trung bình từ đánh giá của học viên dành cho gia sư công khai. */
+    public function averagePublicTutorRating(): ?float
+    {
+        $average = TeacherRating::query()
+            ->whereHas('teacher', fn ($teacher) => $teacher
+                ->where('review_status', 'approved')
+                ->whereHas('user', fn ($user) => $user->where('status', 'active')))
+            ->avg('stars');
+
+        return $average === null ? null : round((float) $average, 1);
     }
 
     /** Bài đăng cộng đồng đã được Admin duyệt. */

@@ -25,38 +25,24 @@
 .main-content.th-main {
   padding-block: 0 var(--space-8);
   background: linear-gradient(180deg, var(--color-brand-100) 0, var(--color-brand-50) 360px, var(--color-surface-page) 760px);
+  overflow-x: clip;
 }
 #teacher-home { font-family: var(--font-body); color: var(--th-ink); }
 
-/* ---------- Hero: teacher dùng chung .hero-video của components.css — xóa th-hero riêng, chỉ giữ stat-empty ---------- */
-.th-stat--empty { font-size: clamp(1rem, 1.6vw, var(--font-size-md)); font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .88); }
-
-/* ---------- Dải việc cần làm: glass card nổi trên nền, đè mép dưới hero ---------- */
-.th-pulse { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: calc(var(--space-8) * -1 + var(--space-1)) var(--space-5) 0; }
-.th-tile {
-  display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-5) var(--space-6);
-  background: rgba(255, 255, 255, .18);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, .38);
-  border-radius: var(--th-radius);
-  box-shadow: 0 8px 32px rgba(25, 48, 102, .18), inset 0 1px 0 rgba(255, 255, 255, .45);
-  color: #fff;
-  text-decoration: none;
-  border-top: 3px solid rgba(255, 255, 255, .65);
-  transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out), background var(--duration-base) var(--ease-out);
+/* ---------- Dải việc cần làm dùng chung card kính với trang học sinh ---------- */
+.th-pulse .hero-stats__item {
+  color: inherit; text-decoration: none;
+  transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
 }
-.th-tile--pending { border-top-color: rgba(255, 255, 255, .35); }
-.th-tile--pending.is-attention { border-top-color: rgba(251, 191, 36, .85); background: rgba(251, 191, 36, .22); }
-.th-tile--next { border-top-color: rgba(34, 197, 94, .75); }
-.th-tile__label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .82); }
-.th-tile__value { font-family: var(--font-display); font-size: var(--font-size-lg); font-weight: 800; line-height: 1.15; color: #fff; overflow-wrap: anywhere; text-shadow: 0 1px 8px rgba(0, 0, 0, .2); }
-.th-tile__value small { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: rgba(255, 255, 255, .78); }
-.th-tile__value--text { font-size: var(--font-size-md); text-transform: capitalize; }
-.th-tile__hint { font-size: var(--font-size-sm); color: rgba(255, 255, 255, .78); line-height: var(--line-height-snug); }
-.th-tile:focus-visible { outline: 3px solid rgba(255, 255, 255, .8); outline-offset: 2px; }
+.th-pulse .hero-stats__item:focus-visible { outline: 3px solid rgba(255, 255, 255, .8); outline-offset: 2px; }
+.th-pulse .hero-stats__hint {
+  order: 1; font-size: var(--font-size-sm); color: rgba(255, 255, 255, .82); line-height: var(--line-height-snug);
+}
+.th-pulse .hero-stats__label { order: 2; }
+.th-pulse .hero-stats__value { order: 3; overflow-wrap: anywhere; }
+.th-pulse .hero-stats__value--text { font-size: var(--font-size-md); text-transform: capitalize; }
 @media (hover: hover) and (pointer: fine) {
-  .th-tile:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .26); box-shadow: 0 16px 40px rgba(25, 48, 102, .26), inset 0 1px 0 rgba(255, 255, 255, .55); }
+  .th-pulse .hero-stats__item:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(25, 48, 102, .2); }
 }
 
 /* ---------- Bố cục hai cột ---------- */
@@ -110,44 +96,9 @@
 
 /* ---------- Lưới card ---------- */
 .th-grid { display: grid; gap: var(--space-5); padding: 0; margin: 0; list-style: none; }
-.th-grid--classes { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.th-grid--classes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .th-grid--students { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-3); }
-.th-grid--tutors { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-
-/* ---------- Card lớp dạy ---------- */
-.th-cc {
-  position: relative; display: flex; flex-direction: column; min-width: 0; background: #fff; border: 1px solid var(--th-line); border-radius: var(--th-radius);
-  box-shadow: var(--th-e2); overflow: hidden;
-  transition: transform var(--duration-slow) var(--ease-out), box-shadow var(--duration-slow) var(--ease-out), border-color var(--duration-base) var(--ease-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .th-cc:hover { transform: translateY(-4px); box-shadow: var(--th-e3); border-color: var(--color-brand-200); z-index: 2; }
-}
-.th-cc:focus-within { box-shadow: var(--th-e3), 0 0 0 3px var(--color-brand-200); }
-.th-cc__banner { position: relative; aspect-ratio: 16 / 7; display: grid; place-items: center; overflow: hidden; }
-.th-cc__banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.th-cc__banner .sh-art { width: 30%; max-width: 100px; height: auto; position: relative; }
-.th-cc--green .th-cc__banner { background: linear-gradient(135deg, #E3F6EA, #C5EBD2); color: #1F7A45; }
-.th-cc--blue .th-cc__banner { background: linear-gradient(135deg, var(--color-brand-50), #CFE0FC); color: var(--th-brand); }
-.th-cc--coral .th-cc__banner { background: linear-gradient(135deg, #FFF0E8, #FFD9C9); color: var(--color-accent-700); }
-.th-cc__status { position: absolute; top: var(--space-3); left: var(--space-3); z-index: 1; box-shadow: var(--shadow-xs); }
-.th-cc__body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-3); flex: 1; }
-.th-cc__title { font-family: var(--font-display); font-size: var(--font-size-base); font-weight: 800; line-height: var(--line-height-snug); overflow-wrap: anywhere; }
-.th-cc__link { color: inherit; }
-.th-cc__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
-.th-cc__link:hover { color: var(--th-brand-strong); }
-.th-cc__link:focus-visible { outline: none; box-shadow: none; }
-.th-cc__link:focus-visible::after { outline: 2px solid var(--color-brand-500); outline-offset: -2px; border-radius: var(--th-radius); }
-.th-cc__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--font-size-sm); color: var(--th-ink-2); }
-.th-cc__pending { color: var(--th-amber); font-weight: var(--font-weight-semibold); }
-.th-progress-label { display: flex; justify-content: space-between; font-size: var(--font-size-xs); color: var(--th-ink-2); margin-bottom: var(--space-1); }
-.th-progress-label strong { color: var(--th-ink); }
-.th-progress { height: .45rem; background: var(--color-neutral-100); border-radius: var(--radius-full); overflow: hidden; }
-.th-progress__fill { height: 100%; width: var(--w, 0%); background: var(--color-brand-500); border-radius: var(--radius-full); }
-.th-cc--green .th-progress__fill { background: #2E9E5E; }
-.th-cc--coral .th-progress__fill { background: var(--color-accent-500); }
-.th-cc__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-4); }
-.th-cc__cap { font-size: var(--font-size-xs); color: var(--th-ink-3); }
+.th-grid--tutors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* ---------- Card học viên ---------- */
 .th-stu {
@@ -271,21 +222,20 @@ a.th-notif__main:hover { background: var(--color-neutral-50); }
   .th-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .th-col-aside { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 }
-@media (max-width: 859px) {
-  .th-pulse { grid-template-columns: minmax(0, 1fr); margin-inline: var(--space-3); gap: var(--space-3); }
-  .th-tile { padding: var(--space-4) var(--space-5); }
+@media (min-width: 720px) and (max-width: 1099px) {
+  .th-grid--classes, .th-grid--tutors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 719px) {
   .th-col-aside { grid-template-columns: minmax(0, 1fr); }
   .th-section { padding: var(--space-4); border-radius: var(--radius-lg); }
-  .th-grid--tutors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .th-grid--classes, .th-grid--tutors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
   .th-notif__main { padding: var(--space-4); }
   .th-notif__state { display: none; }
 }
 @media (max-width: 479px) {
-  .th-grid--tutors { grid-template-columns: minmax(0, 1fr); }
+  .th-grid--classes, .th-grid--tutors { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .th-btn, .th-cc, .th-cal__day, .th-tile, .th-stu { transition: none; }
-  .th-cc:hover, .th-tile:hover, .th-stu:hover { transform: none; }
+  .th-btn, .th-cal__day, .th-stu { transition: none; }
+  .th-stu:hover { transform: none; }
 }

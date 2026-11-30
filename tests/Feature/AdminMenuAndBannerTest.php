@@ -27,7 +27,7 @@ class AdminMenuAndBannerTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/users')->assertSee('sidebar-nav__link--active', false);
     }
 
-    public function test_home_banner_crud_toggle_order_and_display(): void
+    public function test_home_banner_crud_and_hidden_homepage_display(): void
     {
         Storage::fake('public');
         $img = fn ($n = 'b.jpg') => UploadedFile::fake()->image($n, 1200, 400);
@@ -43,22 +43,22 @@ class AdminMenuAndBannerTest extends TestCase
 
         $student = $this->makeStudent();
 
-        // Khách chưa đăng nhập không thấy khối banner trang chủ; người dùng đã đăng nhập thấy bình thường
+        // Banner ảnh dưới video đã bị gỡ khỏi trang chủ cho cả khách và người dùng đã đăng nhập.
         $this->asGuest();
         $this->get('/')->assertOk()->assertDontSee('id="home-banners"', false);
-        $html = $this->actingAs($student)->get('/')->assertOk()->assertSee('id="home-banners"', false)->assertSee('https://example.com/a', false)->getContent();
-        $this->assertStringContainsString('alt="Banner B"', $html);
+        $this->actingAs($student)->get('/')->assertOk()
+            ->assertDontSee('id="home-banners"', false)
+            ->assertDontSee('alt="Banner A"', false)
+            ->assertDontSee('alt="Banner B"', false);
 
         // Đổi thứ tự: B lên trước A
         $this->actingAs($this->admin)->patch(route('admin.banners.items.move', $b), ['direction' => 'up'])->assertRedirect();
         $this->assertSame([$b->id, $a->id], SiteBanner::where('slot', 'home')->orderBy('sort_order')->pluck('id')->all());
-        $html = $this->actingAs($student)->get('/')->getContent();
-        $this->assertLessThan(strpos($html, 'alt="Banner A"'), strpos($html, 'alt="Banner B"'));
 
-        // Tắt hiển thị => không hiện, bật lại => hiện
+        // Tắt / bật banner vẫn quản lý được, nhưng chúng không được render trên trang chủ.
         $this->actingAs($this->admin)->patch(route('admin.banners.items.toggle', $a))->assertRedirect();
         $this->assertFalse($a->fresh()->is_active);
-        $this->actingAs($student)->get('/')->assertDontSee('alt="Banner A"', false)->assertSee('alt="Banner B"', false);
+        $this->actingAs($student)->get('/')->assertDontSee('id="home-banners"', false);
         $this->actingAs($this->admin)->patch(route('admin.banners.items.toggle', $a))->assertRedirect();
         $this->assertTrue($a->fresh()->is_active);
 

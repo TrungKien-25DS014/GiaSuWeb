@@ -1,4 +1,4 @@
-{{-- Thẻ gia sư kiểu "thẻ thư viện" — CHỈ dùng cho trang /tutors (trang chủ khách / học sinh vẫn dùng partials/tutor-grid-card).
+{{-- Thẻ gia sư kiểu "thẻ thư viện" — dùng chung cho /tutors, trang chủ khách và trang chủ học sinh.
      Biến: $tutor (TeacherProfile có user, ratings_count, published_courses_count, is_online_now), $delay (ms, tùy chọn).
      Giữ nguyên các "móc" mà public/js/tutor-directory.js đọc: [data-tutor-card], data-teacher-id, [data-tutor-open],
      .tc__name, .tc__avatar (+ img), .tc__subjects li, class is-selected. Chỉ hiển thị dữ liệu có thật. --}}
@@ -38,6 +38,9 @@
           <span class="ts-card__online"><i aria-hidden="true"></i>Đang online</span>
         @else
           <span class="ts-card__role">Gia sư đã kiểm duyệt</span>
+        @endif
+        @if($tutor->is_featured ?? false)
+          <span class="ts-card__featured">Gia sư nổi bật</span>
         @endif
       </div>
     </div>

@@ -1,7 +1,7 @@
 /**
- * Trang /tutors — giao diện "Thư viện gia sư" (mọt sách, học thức, sáng sủa).
- * PHẠM VI: chỉ trang /tutors. Mọi luật đều bắt đầu bằng body.page-tutors hoặc .ts-*, nên KHÔNG ảnh hưởng
- * trang chủ khách / học sinh (dù các trang đó dùng chung tutor-directory.css và hồ sơ nổi .tp).
+ * Giao diện "Thư viện gia sư" dùng cho thẻ gia sư và trang /tutors.
+ * Các luật .ts-library dùng chung trên trang chủ khách, trang chủ học sinh và /tutors.
+ * Các luật bố cục trang danh sách được giới hạn trong body.page-tutors.
  * Giữ màu chủ đạo xanh thương hiệu (#2563EB — token --color-brand-*), thêm giấy kem + vàng nhấn.
  * Nạp sau tutor-directory.css (xem resources/views/tutors/index.blade.php).
  */
@@ -713,8 +713,100 @@ body.page-tutors .ts-hero-wrap {
 }
 
 .ts-page .ts-grid {
-    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--space-8) var(--space-6);
+}
+
+.ts-library {
+    --ts-paper: #FBF8F1;
+    --ts-paper-2: #F6F1E4;
+    --ts-card: #FFFEFA;
+    --ts-line: #E6DFCC;
+    --ts-edge: #CCD6EC;
+    --ts-ink: #17285A;
+    --ts-text: #3A4560;
+    --ts-mute: #646E86;
+    --ts-blue: var(--color-brand-600);
+    --ts-blue-deep: var(--color-brand-800);
+    --ts-chip-bg: #EAF0FD;
+    --ts-chip-line: #C9D8F8;
+    --ts-gold: #F6C453;
+    --ts-gold-soft: #FFE59A;
+    --ts-serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --ts-sans: "Be Vietnam Pro", "Inter", "Segoe UI", system-ui, sans-serif;
+    padding-bottom: 0;
+    color: var(--ts-text);
+    font-family: var(--ts-sans);
+}
+
+.ts-library .ts-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-6);
+}
+
+.ts-library .ts-card__featured {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: #FFF0C8;
+    color: #79550A;
+    font-size: .7rem;
+    font-weight: var(--font-weight-bold);
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+    .ts-library .ts-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 640px) and (max-width: 899px) {
+    .ts-library .ts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ts-page:not(.ts-library) .ts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 521px) and (max-width: 639px) {
+    .ts-library .ts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ts-library .ts-grid > li:nth-child(n+5) {
+        display: none;
+    }
+
+    .ts-page:not(.ts-library) .ts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .ts-library .ts-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ts-library .ts-grid > li:nth-child(n+3) {
+        display: none;
+    }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) {
+    .ts-page:not(.ts-library) .ts-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 521px) and (max-width: 899px) {
+    .ts-library .ts-grid > li:nth-child(n+7) {
+        display: none;
+    }
 }
 
 /* ---- Thẻ gia sư: "thẻ thư viện" có gáy sách xanh + dải bookmark vàng ---- */
@@ -1494,7 +1586,10 @@ body.page-tutors .tp-error {
         justify-content: center;
     }
 
-    .ts-page .ts-grid {
+}
+
+@media (max-width: 520px) {
+    .ts-page:not(.ts-library) .ts-grid {
         grid-template-columns: 1fr;
         gap: var(--space-5);
     }

@@ -67,6 +67,11 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class, 'student_id');
     }
 
+    public function attendances()
+    {
+        return $this->hasMany(StudentAttendance::class, 'student_id');
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

@@ -293,6 +293,8 @@ class TeacherPhase3Test extends TestCase
         foreach (['/teacher', '/teacher/courses'] as $url) {
             $this->actingAs($t)->get($url)->assertOk()
                 ->assertSee('Khóa đang mở')->assertSee('Khóa chờ duyệt')
+                ->assertSee('teacher-course-card', false)
+                ->assertSee('Lớp của tôi')
                 ->assertDontSee('Khóa nháp mồ côi')->assertDontSee('Khóa bị từ chối')->assertDontSee('Bản nháp');
         }
     }

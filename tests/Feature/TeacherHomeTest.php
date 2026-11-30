@@ -31,6 +31,17 @@ class TeacherHomeTest extends TestCase
             ->assertDontSee('student-home.css', false);
     }
 
+    public function test_summary_tiles_use_shared_glass_cards_and_keep_their_destinations(): void
+    {
+        $html = $this->actingAs($this->makeTeacher())->get('/teacher')->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="hero-stats hero-stats--glass th-pulse"', $html);
+        $this->assertSame(3, substr_count($html, 'class="hero-stats__item" href='));
+        $this->assertStringContainsString('class="hero-stats__item" href="#th-calendar-anchor"', $html);
+        $this->assertStringContainsString('class="hero-stats__item" href="#th-students"', $html);
+        $this->assertStringContainsString('>Buổi kế tiếp</span>', $html);
+    }
+
     public function test_stats_use_real_data_of_logged_in_teacher_only(): void
     {
         $me = $this->makeTeacher();

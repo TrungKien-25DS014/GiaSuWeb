@@ -1,4 +1,4 @@
-{{-- Card gia sư dạng grid. Biến: $tutor (TeacherProfile đã có user, ratings_count, published_courses_count, is_online_now), $delay (ms, tùy chọn).
+{{-- Card gia sư dạng grid cũ. Biến: $tutor (TeacherProfile đã có user, ratings_count, published_courses_count, is_online_now), $delay (ms, tùy chọn).
      Chỉ hiển thị dữ liệu có thật: không có ảnh -> chữ cái đầu (không dùng ảnh giả), chưa có đánh giá -> "Chưa có đánh giá". --}}
 @php
   $tName = $tutor->user?->full_name ?: 'Gia sư';
@@ -7,6 +7,7 @@
   $tHasRating = ($tutor->ratings_count ?? 0) > 0;
   $tExp = $tutor->experience_years;
   $tCourses = (int) ($tutor->published_courses_count ?? 0);
+  $tFeatured = (bool) ($tutor->is_featured ?? false);
 @endphp
 <li class="tc" data-tutor-card data-teacher-id="{{ $tutor->id }}">
   <div class="tc__card" @isset($delay) data-reveal="fade-up" data-reveal-delay="{{ $delay }}" @endisset>
@@ -18,7 +19,10 @@
         @endif
         @if($tutor->is_online_now ?? false)<span class="tc__dot" title="Đang online"></span>@endif
       </span>
-      @if($tutor->is_online_now ?? false)<span class="tc__online">Đang online</span>@endif
+      <span class="tc__badges">
+        @if($tFeatured)<span class="tc__featured">Nổi bật</span>@endif
+        @if($tutor->is_online_now ?? false)<span class="tc__online">Đang online</span>@endif
+      </span>
     </div>
     <div class="tc__body">
       <h3 class="tc__name">{{ $tName }}</h3>

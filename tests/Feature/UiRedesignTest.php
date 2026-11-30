@@ -75,8 +75,8 @@ class UiRedesignTest extends TestCase
         $this->assertSame($sorted, $times);
     }
 
-    // ------------------------------------------------------------------ Gia sư nổi bật: mỗi gia sư 1 lần
-    public function test_featured_tutors_are_unique_per_teacher_and_ordered_by_rating(): void
+    // ------------------------------------------------------------------ Trang chủ: gộp gia sư nổi bật và danh sách gia sư
+    public function test_home_tutor_grid_prioritizes_unique_featured_tutors_then_fills_with_random_profiles(): void
     {
         $star = $this->makeTeacher(['rating_avg_month' => 4.9], ['full_name' => 'Sao Năm Sao']);
         foreach (['A', 'B', 'C', 'D'] as $s) {
@@ -88,14 +88,40 @@ class UiRedesignTest extends TestCase
         $this->makeCourse($third, 2, ['subject' => 'Khóa Hạng Ba']);
         $fourth = $this->makeTeacher(['rating_avg_month' => 3.0], ['full_name' => 'Hạng Bốn']);
         $this->makeCourse($fourth, 2, ['subject' => 'Khóa Hạng Bốn']);
+        $randomOne = $this->makeTeacher(userAttrs: ['full_name' => 'Gia Sư Bổ Sung Một']);
+        $randomTwo = $this->makeTeacher(userAttrs: ['full_name' => 'Gia Sư Bổ Sung Hai']);
+        $randomTutorIds = [$randomOne->teacherProfile->id, $randomTwo->teacherProfile->id];
+        for ($i = 3; $i <= 8; $i++) {
+            $random = $this->makeTeacher(userAttrs: ['full_name' => "Gia Sư Bổ Sung {$i}"]);
+            $randomTutorIds[] = $random->teacherProfile->id;
+        }
 
-        $tutors = app(\App\Services\PublicContentService::class)->featuredTutors(4);
-        $this->assertSame([$star->teacherProfile->id, $second->teacherProfile->id, $third->teacherProfile->id, $fourth->teacherProfile->id], $tutors->pluck('teacher_id')->all());
+        $service = app(\App\Services\PublicContentService::class);
+        $featured = $service->featuredTutors(4);
+        $featuredIds = [$star->teacherProfile->id, $second->teacherProfile->id, $third->teacherProfile->id, $fourth->teacherProfile->id];
+        $this->assertSame($featuredIds, $featured->pluck('teacher_id')->all());
 
+        $homeTutors = $service->homepageTutors(10);
+        $this->assertSame($featuredIds, $homeTutors->take(4)->pluck('id')->all());
+        $this->assertCount(10, $homeTutors);
+        $this->assertCount(6, $homeTutors->slice(4));
+        $this->assertEmpty(array_diff($homeTutors->slice(4)->pluck('id')->all(), $randomTutorIds));
+        $this->assertSame(4, $homeTutors->filter(fn ($tutor) => $tutor->is_featured)->count());
+
+        $this->withoutExceptionHandling();
         $html = $this->get('/')->assertOk()->getContent();
-        $this->assertSame(4, substr_count($html, 'class="tutor-tile"'));
+        $grid = $this->elementHtml($html, 'home-tutor-grid');
+        $courseGrid = $this->elementHtml($html, 'home-course-grid');
+        $this->assertSame(10, substr_count($grid, 'class="tc ts-card"'));
+        $this->assertSame(4, substr_count($grid, 'class="ts-card__featured"'));
+        $this->assertSame(5, substr_count($courseGrid, 'class="card course-card home-course-card"'));
+        $this->assertStringContainsString('Khóa A', $courseGrid);
+        $this->assertStringContainsString('data-card-design="reference"', $courseGrid);
+        $this->assertStringContainsString('course-reference-card__metrics', $courseGrid);
+        $this->assertStringNotContainsString('class="tutor-tile"', $html);
+        $this->assertStringNotContainsString('id="featured-tutors"', $html);
         foreach (['Sao Năm Sao', 'Hạng Hai', 'Hạng Ba', 'Hạng Bốn'] as $name) {
-            $this->assertStringContainsString($name, $html);
+            $this->assertStringContainsString($name, $grid);
         }
     }
 
@@ -139,7 +165,7 @@ class UiRedesignTest extends TestCase
         // nhưng chỉ gia sư đang online mới có nhãn "Đang online".
         $grid = $this->elementHtml($res->getContent(), 'home-tutor-grid');
         $this->assertSame(2, substr_count($grid, 'data-tutor-card'));
-        $this->assertSame(1, substr_count($grid, 'class="tc__online"'));
+        $this->assertSame(1, substr_count($grid, 'class="ts-card__online"'));
     }
 
     // ------------------------------------------------------------------ Cộng đồng

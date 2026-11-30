@@ -13,16 +13,6 @@
     ? 'Hôm nay bạn có '.$stats['sessions_today'].' buổi dạy. Bấm "Bắt đầu Live" đúng giờ để buổi dạy được ghi nhận hợp lệ.'
     : 'Hôm nay bạn chưa có buổi dạy nào. Xem lịch sắp tới hoặc mở thêm lớp mới cho học viên.';
 
-  // [nhãn, giá trị|null, chú thích nhỏ|null]
-  $heroStats = [
-    ['Học viên đang học', $stats['active_students'], null],
-    ['Khóa học đang mở', $stats['open_courses'], null],
-    ['Đánh giá tháng này', $stats['month_rating'] !== null ? number_format($stats['month_rating'], 1).' ★' : null, $stats['month_rating'] !== null ? $stats['month_rating_count'].' lượt' : null],
-    ['Buổi dạy sắp tới', $stats['upcoming_sessions'], null],
-  ];
-
-  $subjectTheme = ['Toán' => 'green', 'Tiếng Anh' => 'coral', 'Lập trình' => 'blue', 'Vật lý' => 'green'];
-  $themeCycle = ['green', 'blue', 'coral'];
 
   // Trạng thái buổi học (CourseSession::scheduleState) -> tông màu pill
   $stateTone = ['upcoming' => 'info', 'overdue' => 'warning', 'live' => 'danger', 'completed' => 'success', 'missed' => 'warning', 'cancelled' => 'neutral'];
@@ -72,46 +62,32 @@
         </div>
       </div>
 
-      <dl class="hero-stats" aria-label="Thống kê giảng dạy">
-        @foreach($heroStats as [$label, $value, $note])
-          <div class="hero-stats__item">
-            <dt class="hero-stats__label">{{ $label }}</dt>
-            @if($value === null)
-              <dd class="hero-stats__value th-stat--empty">Chưa có dữ liệu</dd>
-            @else
-              <dd class="hero-stats__value">{{ $value }}@if($note) <small>{{ $note }}</small>@endif</dd>
-            @endif
-          </div>
-        @endforeach
-      </dl>
-    </section>
-
-    {{-- ============ DẢI VIỆC CẦN LÀM: glass cards nổi trên nền sau hero ============ --}}
-    <section class="th-pulse" aria-label="Việc cần làm hôm nay">
-      <a class="th-tile th-tile--today" href="#th-calendar-anchor">
-        <span class="th-tile__label">Hôm nay</span>
-        <strong class="th-tile__value">{{ $stats['sessions_today'] }} <small>buổi dạy</small></strong>
-        <span class="th-tile__hint">
-          @if($nextToday)Tiếp theo: {{ $nextToday->course?->subject ?: 'Khóa học' }} · {{ $fmtRange($nextToday) }}
-          @elseif($stats['sessions_today'] > 0)Các buổi hôm nay đang chờ bạn bắt đầu Live.
-          @else Không có buổi nào. Bạn có thể nghỉ ngơi hoặc mở thêm lớp.@endif
-        </span>
-      </a>
-      <a class="th-tile th-tile--pending{{ $stats['pending_students'] > 0 ? ' is-attention' : '' }}" href="#th-students">
-        <span class="th-tile__label">Chờ bạn xác nhận</span>
-        <strong class="th-tile__value">{{ $stats['pending_students'] }} <small>học viên</small></strong>
-        <span class="th-tile__hint">{{ $stats['pending_students'] > 0 ? 'Xác nhận trước khi lớp bắt đầu để học viên kịp tham gia.' : 'Chưa có đơn đăng ký nào cần xử lý.' }}</span>
-      </a>
-      <a class="th-tile th-tile--next" href="{{ $nextSession ? route('teacher.courses.show', $nextSession->course_id) : route('teacher.courses.index') }}">
-        <span class="th-tile__label">Buổi kế tiếp</span>
-        @if($nextSession)
-          <strong class="th-tile__value th-tile__value--text">{{ $nextSession->scheduled_at->isToday() ? 'Hôm nay' : $nextSession->scheduled_at->locale('vi')->translatedFormat('l, d/m') }} · {{ $nextSession->scheduled_at->format('H:i') }}</strong>
-          <span class="th-tile__hint">{{ $nextSession->course?->subject ?: 'Khóa học' }}, buổi {{ $nextSession->session_no }}</span>
-        @else
-          <strong class="th-tile__value th-tile__value--text">Chưa có lịch</strong>
-          <span class="th-tile__hint">Đăng ký môn dạy để thêm buổi live mới.</span>
-        @endif
-      </a>
+      <section class="hero-stats hero-stats--glass th-pulse" aria-label="Việc cần làm hôm nay">
+        <a class="hero-stats__item" href="#th-calendar-anchor">
+          <span class="hero-stats__label">Hôm nay</span>
+          <strong class="hero-stats__value">{{ $stats['sessions_today'] }} <small>buổi dạy</small></strong>
+          <span class="hero-stats__hint">
+            @if($nextToday)Tiếp theo: {{ $nextToday->course?->subject ?: 'Khóa học' }} · {{ $fmtRange($nextToday) }}
+            @elseif($stats['sessions_today'] > 0)Các buổi hôm nay đang chờ bạn bắt đầu Live.
+            @else Không có buổi nào. Bạn có thể nghỉ ngơi hoặc mở thêm lớp.@endif
+          </span>
+        </a>
+        <a class="hero-stats__item" href="#th-students">
+          <span class="hero-stats__label">Chờ bạn xác nhận</span>
+          <strong class="hero-stats__value">{{ $stats['pending_students'] }} <small>học viên</small></strong>
+          <span class="hero-stats__hint">{{ $stats['pending_students'] > 0 ? 'Xác nhận trước khi lớp bắt đầu để học viên kịp tham gia.' : 'Chưa có đơn đăng ký nào cần xử lý.' }}</span>
+        </a>
+        <a class="hero-stats__item" href="{{ $nextSession ? route('teacher.courses.show', $nextSession->course_id) : route('teacher.courses.index') }}">
+          <span class="hero-stats__label">Buổi kế tiếp</span>
+          @if($nextSession)
+            <strong class="hero-stats__value hero-stats__value--text">{{ $nextSession->scheduled_at->isToday() ? 'Hôm nay' : $nextSession->scheduled_at->locale('vi')->translatedFormat('l, d/m') }} · {{ $nextSession->scheduled_at->format('H:i') }}</strong>
+            <span class="hero-stats__hint">{{ $nextSession->course?->subject ?: 'Khóa học' }}, buổi {{ $nextSession->session_no }}</span>
+          @else
+            <strong class="hero-stats__value hero-stats__value--text">Chưa có lịch</strong>
+            <span class="hero-stats__hint">Đăng ký môn dạy để thêm buổi live mới.</span>
+          @endif
+        </a>
+      </section>
     </section>
 
     {{-- ============ BỐ CỤC 2 CỘT: lớp dạy + học viên | lịch dạy ============ --}}
@@ -148,39 +124,8 @@
             </div>
           @else
             <div class="th-grid th-grid--classes">
-              @foreach($myCourses as $i => $course)
-                @php
-                  $tone = $subjectTheme[$course->subject] ?? $themeCycle[$i % 3];
-                  $percent = $course->num_live_sessions ? (int) round($course->completed_sessions / $course->num_live_sessions * 100) : 0;
-                  $published = $course->status === 'published';
-                  $badgeTone = $published ? 'success' : ($course->reviewState() === 'pending_approval' ? 'warning' : 'neutral');
-                @endphp
-                <article class="th-cc th-cc--{{ $tone }}">
-                  <div class="th-cc__banner">
-                    @if($course->thumbnail_url)
-                      <img src="{{ $course->thumbnail_url }}" alt="" loading="lazy" onerror="this.remove()">
-                    @endif
-                    @include('partials.subject-art', ['subject' => $course->subject])
-                    <span class="th-pill th-pill--{{ $badgeTone }} th-cc__status">{{ $course->reviewBadge()[1] }}</span>
-                  </div>
-                  <div class="th-cc__body">
-                    <h3 class="th-cc__title"><a class="th-cc__link" href="{{ route('teacher.courses.show', $course) }}">{{ $course->subject }}</a></h3>
-                    <p class="th-cc__meta">
-                      <span><strong>{{ $course->active_count }}</strong> học viên đang học</span>
-                      @if($course->pending_count)<span class="th-cc__pending">{{ $course->pending_count }} chờ xác nhận</span>@endif
-                    </p>
-                    <div class="th-progress-wrap">
-                      <p class="th-progress-label"><span>Đã live {{ $course->completed_sessions }}/{{ $course->num_live_sessions }} buổi</span><strong>{{ $percent }}%</strong></p>
-                      <div class="th-progress" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ lớp {{ $course->subject }}">
-                        <div class="th-progress__fill" style="--w:{{ $percent }}%"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="th-cc__foot">
-                    <span class="th-cc__cap">{{ $course->max_students ? 'Tối đa '.$course->max_students.' học viên' : 'Không giới hạn học viên' }}</span>
-                    <span class="th-btn th-btn--sm th-btn--soft" aria-hidden="true">Quản lý lớp</span>
-                  </div>
-                </article>
+              @foreach($myCourses as $course)
+                @include('partials.teacher-course-card', ['course' => $course])
               @endforeach
             </div>
           @endif
@@ -431,7 +376,7 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/page-wide.css') }}">
+<link rel="stylesheet" href="{{ asset('css/page-wide.css') }}?v={{ filemtime(public_path('css/page-wide.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/tutor-card.css') }}">
 <link rel="stylesheet" href="{{ asset('css/teacher-home.css') }}">
 @endpush

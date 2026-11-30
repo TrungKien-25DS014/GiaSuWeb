@@ -3,16 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\Enrollment;
+use App\Models\StudentAttendance;
 use App\Models\StudentAchievement;
 use App\Services\PublicContentService;
 use App\Services\StudentScheduleService;
-use App\Services\TeacherMapService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StudentController extends Controller
 {
+    private const STREAK_STAGES = [
+        ['name' => 'Mầm non', 'days' => 1],
+        ['name' => 'Cây non', 'days' => 4],
+        ['name' => 'Cây trưởng thành', 'days' => 15],
+    ];
+
     /** Các môn học hiện có trong bộ lọc tag (đồng bộ với map-filters ở home/index.blade.php). */
     public const SUBJECTS = ['Toán', 'Tiếng Anh', 'Lập trình', 'Vật lý'];
 
@@ -20,13 +29,9 @@ class StudentController extends Controller
     public const SUGGESTED_LIMIT = 24;
 
     // GET /student — trang chủ học sinh (render hoàn toàn phía server)
-    public function dashboard(Request $request, PublicContentService $content, TeacherMapService $map)
+    public function dashboard(Request $request, PublicContentService $content)
     {
         $user = $request->user();
-
-        // Giống bản đồ trang chủ khách: gồm cả gia sư ngoại tuyến (marker đỏ); danh sách "online" chỉ tính is_online_now.
-        $locations = $map->locations(['include_offline' => true]);
-        $onlineLocations = $locations->where('is_online_now', true)->values();
 
         $enrollments = Enrollment::with(['course' => fn ($q) => $q->withCount('materials'), 'course.teacher.user', 'course.sessions'])
             ->where('student_id', $user->id)->latest()->get()
@@ -64,15 +69,18 @@ class StudentController extends Controller
         $registeredIds = $enrollments->whereIn('status', ['pending_confirmation', 'active', 'completed'])->pluck('course_id')->all();
         $suggestedAll = $content->suggestedCourses($registeredIds, self::SUGGESTED_LIMIT + 1);
 
-        $weekStart = now()->startOfWeek();
+        $weekStart = now()->startOfWeek(Carbon::MONDAY);
+        $attendanceDates = StudentAttendance::query()
+            ->where('student_id', $user->id)
+            ->orderByDesc('checked_in_on')
+            ->pluck('checked_in_on')
+            ->map(fn ($date) => substr((string) $date, 0, 10))
+            ->all();
+        $learningProgress = $this->learningProgress($attendanceDates);
 
         return view('student.dashboard', [
-            'teacherLocations' => $locations,
-            'onlineTeacherIds' => $onlineLocations->pluck('teacher_id')->all(),
-            'liveTeacherIds' => $locations->where('is_live', true)->pluck('teacher_id')->all(),
-            // Lưới gia sư thay cho bản đồ lớn: đúng 10 gia sư ngẫu nhiên đủ điều kiện công khai
-            'tutors' => $content->randomTutors(10),
-            'featuredCourses' => $content->featuredCourses(3),
+            // Một danh sách hồ sơ: gia sư nổi bật đứng trước, sau đó bổ sung các hồ sơ công khai khác.
+            'tutors' => $content->homepageTutors(10),
             'enrollments' => $enrollments,
             'journey' => $journey,
             'learning' => $learning,
@@ -87,15 +95,91 @@ class StudentController extends Controller
                 ->flatMap(fn (Enrollment $e) => $e->course->sessions)
                 ->filter(fn ($s) => $s->status === 'completed' && $s->scheduled_at && $s->scheduled_at->between($weekStart, now()))
                 ->sum('duration_minutes'),
-            // Hệ thống chưa có cơ chế ghi nhận chuỗi ngày học / điểm XP (không có cột, bảng hay service) -> để null, view hiển thị "Chưa có dữ liệu".
-            'studyStreakDays' => null,
-            'xpPoints' => null,
+            'learningProgress' => $learningProgress,
+            'studyStreakDays' => $learningProgress['streak_days'],
+            'canCheckIn' => ! $learningProgress['checked_in_today'],
             'achievements' => $achievements,
             'approvedAchievementsCount' => $achievements->where('status', 'approved')->count(),
             // Thông báo: dùng đúng quan hệ User::notifications() mà /api/notifications đang dùng (tự lọc theo chủ sở hữu).
             'notifications' => $user->notifications()->limit(5)->get(),
             'unreadNotificationsCount' => $user->notifications()->unread()->count(),
         ]);
+    }
+
+    public function checkIn(Request $request)
+    {
+        $user = $request->user();
+        $today = now();
+
+        if (StudentAttendance::query()->where('student_id', $user->id)->whereDate('checked_in_on', $today)->exists()) {
+            return redirect()->route('student.dashboard')->with('error', 'Bạn đã điểm danh hôm nay rồi.');
+        }
+
+        $inserted = DB::table('student_attendances')->insertOrIgnore([
+            'id' => (string) Str::uuid(),
+            'student_id' => $user->id,
+            'checked_in_on' => $today->toDateString(),
+            'created_at' => $today,
+            'updated_at' => $today,
+        ]);
+
+        if (! $inserted) {
+            return redirect()->route('student.dashboard')->with('error', 'Bạn đã điểm danh hôm nay rồi.');
+        }
+
+        return redirect()->route('student.dashboard')->with('success', 'Điểm danh thành công! Chuỗi học tập đã được cập nhật.');
+    }
+
+    /**
+     * Chuỗi và cây được tính từ lịch sử điểm danh của chính học sinh, tối đa một bản ghi mỗi ngày.
+     *
+     * @param  array<int,string>  $attendanceDates
+     */
+    private function learningProgress(array $attendanceDates): array
+    {
+        $attendanceDateLookup = array_fill_keys($attendanceDates, true);
+        $today = now()->startOfDay();
+        $checkedInToday = isset($attendanceDateLookup[$today->toDateString()]);
+        $streakAnchor = $today->copy();
+        if (! $checkedInToday) {
+            $streakAnchor->subDay();
+        }
+
+        $streakDays = 0;
+        while (isset($attendanceDateLookup[$streakAnchor->toDateString()])) {
+            $streakDays++;
+            $streakAnchor->subDay();
+        }
+
+        $stageIndex = 0;
+        foreach (self::STREAK_STAGES as $index => $stage) {
+            if ($streakDays >= $stage['days']) {
+                $stageIndex = $index;
+            }
+        }
+
+        $currentStage = self::STREAK_STAGES[$stageIndex];
+        $weekdayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        $weekStart = now()->startOfWeek(Carbon::MONDAY);
+        $weekActivity = [];
+        foreach ($weekdayLabels as $index => $label) {
+            $date = $weekStart->copy()->addDays($index);
+            $dateString = $date->toDateString();
+            $weekActivity[] = [
+                'label' => $label,
+                'completed' => isset($attendanceDateLookup[$dateString]),
+                'is_today' => $date->isToday(),
+            ];
+        }
+
+        return [
+            'streak_days' => $streakDays,
+            'checked_in_today' => $checkedInToday,
+            'streak_broken' => ! $checkedInToday && $streakDays === 0 && $attendanceDates !== [],
+            'stage_index' => $stageIndex,
+            'current_stage' => $currentStage['name'],
+            'week_activity' => $weekActivity,
+        ];
     }
 
     /**

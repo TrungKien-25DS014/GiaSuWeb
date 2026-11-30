@@ -88,6 +88,20 @@
               ? route('student.courses.show', $enrollment->id)
               : route('student.dashboard', ['teacher_id' => $course->teacher_id]).'#teacher-map';
           @endphp
+          @if(! $enrollment)
+            @include('partials.course-reference-card', [
+              'course' => $course,
+              'teacherUser' => $tUser,
+              'rating' => $rating,
+              'seatsLeft' => $seatsLeft,
+              'linkHref' => $href,
+              'actionType' => 'enroll',
+              'actionText' => 'Đăng ký ngay',
+              'actionDisabled' => $seatsLeft !== null && $seatsLeft <= 0,
+              'cardClass' => 'sh-cc sh-cc--'.$tone,
+              'revealDelay' => ($i % 4) * 90,
+            ])
+          @else
           <article class="sh-cc sh-cc--{{ $tone }}" data-reveal="fade-up" data-reveal-delay="{{ ($i % 4) * 90 }}">
             <div class="sh-cc__banner">
               @if($course->thumbnail_url)
@@ -161,6 +175,7 @@
               @endif
             </div>
           </article>
+          @endif
         @endforeach
       </div>
     @endif

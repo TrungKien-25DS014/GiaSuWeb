@@ -40,6 +40,11 @@
   font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-success);
   background: #fff; border-radius: var(--radius-full); padding: 2px var(--space-3);
 }
+.tc__badges { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.tc__featured {
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: #825a08;
+  background: #fff4d6; border-radius: var(--radius-full); padding: 2px var(--space-3);
+}
 .tc__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-3); }
 .tc__name { font-family: var(--font-display); font-weight: var(--font-weight-bold); font-size: var(--font-size-md); line-height: var(--line-height-snug); color: var(--color-text-primary); overflow-wrap: anywhere; }
 .tc__subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
