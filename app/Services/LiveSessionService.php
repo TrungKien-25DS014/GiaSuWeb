@@ -42,10 +42,13 @@ class LiveSessionService
 
             abort_if($session->status !== 'scheduled', 409, 'Buổi học này đã được xử lý');
 
-            $opensAt = $session->scheduled_at->copy()->subMinutes((int) config('giasu.live.open_before_minutes'));
+            $openBeforeMinutes = (int) config('giasu.live.open_before_minutes');
             $closesAt = $session->scheduled_at->copy()->addMinutes((int) config('giasu.live.missed_buffer_minutes'));
 
-            abort_if(now()->lt($opensAt), 409, 'Chưa tới giờ bắt đầu buổi học (mở trước giờ hẹn '.config('giasu.live.open_before_minutes').' phút)');
+            if ($openBeforeMinutes >= 0) {
+                $opensAt = $session->scheduled_at->copy()->subMinutes($openBeforeMinutes);
+                abort_if(now()->lt($opensAt), 409, 'Chưa tới giờ bắt đầu buổi học (mở trước giờ hẹn '.$openBeforeMinutes.' phút)');
+            }
             abort_if(now()->gt($closesAt), 409, 'Đã quá hạn bắt đầu buổi học, buổi này sẽ bị tính là bỏ lỡ');
 
             $existing = $session->liveSession;

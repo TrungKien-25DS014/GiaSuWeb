@@ -820,7 +820,7 @@ body.page-tutors .ts-hero-wrap {
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: var(--space-6) var(--space-5) 0 calc(var(--space-6) + 4px);
+    padding: var(--space-5) var(--space-5) 0 calc(var(--space-6) + 4px);
     background: var(--ts-card);
     border: 1px solid var(--ts-line);
     border-radius: 6px 16px 16px 6px;
@@ -1016,7 +1016,7 @@ body.page-tutors .ts-hero-wrap {
 }
 
 .ts-card__section {
-    margin-top: var(--space-5);
+    margin-top: var(--space-3);
 }
 
 .ts-card__label {
@@ -1063,9 +1063,9 @@ body.page-tutors .ts-hero-wrap {
 
 .ts-card__facts {
     display: grid;
-    gap: var(--space-2);
-    margin: var(--space-5) 0 var(--space-5);
-    padding: var(--space-4) 0 0;
+    gap: var(--space-1);
+    margin: var(--space-4) 0;
+    padding: var(--space-3) 0 0;
     list-style: none;
     border-top: 1px dashed var(--ts-edge);
 }
@@ -1100,7 +1100,7 @@ body.page-tutors .ts-hero-wrap {
     justify-content: space-between;
     margin-top: auto;
     margin-inline: calc((var(--space-6) + 4px) * -1) calc(var(--space-5) * -1);
-    padding: var(--space-3) var(--space-5) var(--space-3) calc(var(--space-6) + 4px);
+    padding: var(--space-2) var(--space-5) var(--space-2) calc(var(--space-6) + 4px);
     background: var(--ts-paper-2);
     border-top: 1px solid var(--ts-line);
     font-size: .88rem;

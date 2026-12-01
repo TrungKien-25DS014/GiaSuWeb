@@ -10,6 +10,26 @@ use Tests\TestCase;
 /** Trang chủ gia sư (SSR) + API lịch dạy theo tháng. */
 class TeacherHomeTest extends TestCase
 {
+    public function test_dashboard_course_cards_share_the_courses_page_design_without_duplicate_actions(): void
+    {
+        $teacher = $this->makeTeacher();
+        $course = $this->makeCourse($teacher, 3, ['subject' => 'Toán nâng cao', 'max_students' => 8]);
+        $this->enrollActive($this->makeStudent(['full_name' => 'Học viên đang học']), $course);
+        $this->registerAs($this->makeStudent(['full_name' => 'Học viên chờ']), $course);
+
+        $html = $this->actingAs($teacher)->get('/teacher')->assertOk()
+            ->assertSee('css/teacher-courses.css', false)
+            ->assertSee('tc-course-card', false)
+            ->assertSee('tc-course-card__progress', false)
+            ->assertSee('Toán nâng cao')
+            ->assertSee('data-active-count>1</span>', false)
+            ->assertSee('tc-course-card__pending--static', false)
+            ->assertDontSee('data-course-enrollment-action', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('teacher-course-card', $html);
+    }
+
     public function test_home_has_new_layout_and_no_removed_sections(): void
     {
         $teacher = $this->makeTeacher([], ['full_name' => 'Thầy Nam']);
@@ -38,8 +58,44 @@ class TeacherHomeTest extends TestCase
         $this->assertStringContainsString('class="hero-stats hero-stats--glass th-pulse"', $html);
         $this->assertSame(3, substr_count($html, 'class="hero-stats__item" href='));
         $this->assertStringContainsString('class="hero-stats__item" href="#th-calendar-anchor"', $html);
-        $this->assertStringContainsString('class="hero-stats__item" href="#th-students"', $html);
+        $this->assertStringContainsString('class="hero-stats__item" href="#th-pending-orders"', $html);
         $this->assertStringContainsString('>Buổi kế tiếp</span>', $html);
+    }
+
+    public function test_dashboard_shows_four_pending_orders_and_links_to_the_complete_list(): void
+    {
+        $teacher = $this->makeTeacher();
+        $course = $this->makeCourse($teacher, 2, ['subject' => 'Toán 12', 'max_students' => 10]);
+        foreach (range(1, 5) as $i) {
+            $student = $this->makeStudent(['full_name' => "Học viên {$i}"]);
+            $this->registerAs($student, $course);
+        }
+        $otherTeacher = $this->makeTeacher();
+        $this->registerAs($this->makeStudent(), $this->makeCourse($otherTeacher));
+
+        $dashboard = $this->actingAs($teacher)->get('/teacher')->assertOk();
+        $html = $dashboard->getContent();
+
+        $this->assertSame(4, substr_count($html, 'data-pending-order data-enrollment-id='));
+        $this->assertStringContainsString('Đơn chờ xác nhận', $html);
+        $this->assertStringContainsString('Môn / lớp', $html);
+        $this->assertStringContainsString('Lịch đề xuất', $html);
+        $this->assertStringContainsString('Thời gian đăng ký', $html);
+        $this->assertStringContainsString('data-nav-pending-count aria-label="5 đơn chờ xác nhận">5</span>', $html);
+        $this->assertStringContainsString('class="th-link" href="'.route('teacher.enrollments.pending').'">Xem tất cả đơn', $html);
+
+        $allOrders = $this->actingAs($teacher)->get('/teacher/enrollments/pending')->assertOk();
+        $this->assertSame(5, $allOrders->viewData('pendingOrders')->total());
+        $this->assertSame(5, substr_count($allOrders->getContent(), 'data-pending-order data-enrollment-id='));
+    }
+
+    public function test_dashboard_shows_pending_order_empty_state_without_a_zero_badge(): void
+    {
+        $html = $this->actingAs($this->makeTeacher())->get('/teacher')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Chưa có đơn nào cần xác nhận', $html);
+        $this->assertStringNotContainsString('data-nav-pending-count', $html);
+        $this->assertStringNotContainsString('id="th-students"', $html);
     }
 
     public function test_stats_use_real_data_of_logged_in_teacher_only(): void
@@ -117,7 +173,24 @@ class TeacherHomeTest extends TestCase
         $this->assertSame([$rated->teacherProfile->id], $res->viewData('featuredTutors')->pluck('id')->all());
         $listIds = $res->viewData('tutorList')->pluck('id')->all();
         $this->assertSame([$unrated->teacherProfile->id], $listIds);
+        $html = $res->getContent();
+        $this->assertStringContainsString('css/tutors-scholar.css', $html);
+        $this->assertStringContainsString('<article class="tc ts-card"', $html);
+        $this->assertStringContainsString('data-name="Cô Được Chấm"', $html);
+        $this->assertStringContainsString('Top 1', $html);
         $res->assertDontSee('lan-secret');
+    }
+
+    public function test_teacher_dashboard_loads_ten_tutor_cards_when_enough_profiles_exist(): void
+    {
+        $teacher = $this->makeTeacher();
+        foreach (range(1, 10) as $i) {
+            $this->makeTeacher([], ['full_name' => "Gia sư {$i}"]);
+        }
+
+        $html = $this->actingAs($teacher)->get('/teacher')->assertOk()->getContent();
+
+        $this->assertSame(10, substr_count($html, '<article class="tc ts-card"'));
     }
 
     public function test_calendar_api_is_month_scoped_and_owner_only(): void

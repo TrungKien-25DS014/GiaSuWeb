@@ -102,79 +102,63 @@
               'revealDelay' => ($i % 4) * 90,
             ])
           @else
-          <article class="sh-cc sh-cc--{{ $tone }}" data-reveal="fade-up" data-reveal-delay="{{ ($i % 4) * 90 }}">
-            <div class="sh-cc__banner">
-              @if($course->thumbnail_url)
-                <img src="{{ $course->thumbnail_url }}" alt="" loading="lazy" onerror="this.remove()">
-              @endif
-              @include('partials.subject-art', ['subject' => $course->subject])
-              @if($enrollment)
-                @php [$pillClass, $pillText] = $statusBadge[$enrollment->status] ?? ['sh-pill--neutral', $enrollment->status]; @endphp
-                <span class="sh-pill {{ $pillClass }} sh-cc__status">{{ $pillText }}</span>
-              @endif
-            </div>
-            <div class="sh-cc__body">
-              <span class="sh-cc__tag">Khóa học</span>
-              <h3 class="sh-cc__title"><a class="sh-cc__link" href="{{ $href }}">{{ $course->subject }}</a></h3>
-              <p class="sh-cc__tutor">
-                <img class="avatar avatar--sm" src="{{ $tUser?->avatar_url ?: 'https://i.pravatar.cc/64?u='.($course->teacher_id ?? $course->id) }}" alt="" loading="lazy">
-                <span>Gia sư: {{ $tUser?->full_name ?: 'Gia sư' }}</span>
-              </p>
-
-              @if($enrollment)
-                @php
-                  $progress = $course->progress;
-                  $percent = $progress['total'] ? (int) round($progress['completed'] / $progress['total'] * 100) : 0;
-                @endphp
-                <div class="sh-course__progress">
-                  <p class="sh-course__progress-label">
-                    <span>Đã học {{ $progress['completed'] }}/{{ $progress['total'] }} buổi live</span>
-                    <strong>{{ $percent }}%</strong>
-                  </p>
-                  <div class="sh-progress" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ khóa {{ $course->subject }}">
-                    <div class="sh-progress__fill" style="--w:{{ $percent }}%"></div>
-                  </div>
+            @php
+              [$pillClass, $pillText] = $statusBadge[$enrollment->status] ?? ['sh-pill--neutral', $enrollment->status];
+              $progress = $course->progress;
+              $percent = $progress['total'] ? (int) round($progress['completed'] / $progress['total'] * 100) : 0;
+              $teacherName = $tUser?->full_name ?: 'Gia sư';
+              $nameParts = preg_split('/\s+/u', trim($teacherName), -1, PREG_SPLIT_NO_EMPTY);
+              $teacherInitials = mb_strtoupper(mb_substr($nameParts[0] ?? 'G', 0, 1).(count($nameParts) > 1 ? mb_substr(end($nameParts), 0, 1) : ''));
+              $ns = $course->next_session;
+            @endphp
+            <article class="sh-cc sh-cc--{{ $tone }}" data-card-design="reference" data-reveal="fade-up" data-reveal-delay="{{ ($i % 4) * 90 }}">
+              <div class="course-reference-card__top">
+                <span class="course-reference-card__eyebrow">Khóa học</span>
+                <span class="student-course-card__status {{ $pillClass }}">{{ $pillText }}</span>
+              </div>
+              <h3 class="course-reference-card__title">
+                <a class="course-reference-card__link" href="{{ $href }}">{{ $course->subject }}</a>
+              </h3>
+              <div class="course-reference-card__teacher">
+                @if($tUser?->avatar_url)
+                  <img class="course-reference-card__avatar" src="{{ $tUser->avatar_url }}" alt="" loading="lazy"
+                       onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'course-reference-card__avatar course-reference-card__avatar--initials',textContent:this.dataset.initials}))"
+                       data-initials="{{ $teacherInitials }}">
+                @else
+                  <span class="course-reference-card__avatar course-reference-card__avatar--initials" aria-hidden="true">{{ $teacherInitials }}</span>
+                @endif
+                <span class="course-reference-card__teacher-copy">
+                  <small>Gia sư</small>
+                  <strong>{{ $teacherName }}</strong>
+                </span>
+              </div>
+              <div class="course-reference-card__divider" aria-hidden="true"></div>
+              <div class="student-course-card__progress">
+                <p class="student-course-card__progress-label">
+                  <span>Đã học {{ $progress['completed'] }}/{{ $progress['total'] }} buổi live</span>
+                  <strong>{{ $percent }}%</strong>
+                </p>
+                <div class="student-course-card__progress-track" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ khóa {{ $course->subject }}">
+                  <div class="student-course-card__progress-fill" style="--progress:{{ $percent }}%"></div>
                 </div>
-                @php $ns = $course->next_session; @endphp
-                <p class="sh-cc__next">
-                  @if($enrollment->status === 'pending_confirmation')
-                    Chờ gia sư xác nhận · tài liệu sẽ mở sau khi được xác nhận
+              </div>
+              <p class="student-course-card__next">
+                @if($enrollment->status === 'pending_confirmation')
+                  Chờ gia sư xác nhận · tài liệu sẽ mở sau khi được xác nhận
+                @else
+                  @if($ns)
+                    Buổi {{ $ns->session_no }}{{ $ns->title ? ': '.$ns->title : '' }} · {{ $ns->scheduled_at->format('H:i d/m') }}
                   @else
-                    @if($ns)
-                      Buổi {{ $ns->session_no }}{{ $ns->title ? ': '.$ns->title : '' }} · {{ $ns->scheduled_at->format('H:i d/m') }}
-                    @else
-                      Chưa có buổi sắp tới
-                    @endif
-                    · {{ $course->materials_total }} tài liệu
+                    Chưa có buổi sắp tới
                   @endif
-                </p>
-              @else
-                @if($course->description)
-                  <p class="sh-cc__desc">{{ \Illuminate\Support\Str::limit($course->description, 90) }}</p>
+                  · {{ $course->materials_total }} tài liệu
                 @endif
-                <p class="sh-cc__meta">
-                  <span>{{ $course->num_live_sessions }} buổi livestream</span>
-                  @if($rating > 0)<span class="sh-cc__rating" aria-label="{{ number_format($rating, 1) }} trên 5 sao">★ {{ number_format($rating, 1) }}</span>@endif
-                </p>
-              @endif
-            </div>
-            <div class="sh-cc__foot">
-              @if($enrollment)
-                <span class="sh-btn sh-btn--sm sh-btn--primary sh-btn--block" aria-hidden="true">Vào học</span>
-              @else
-                @if($seatsLeft !== null)
-                  <span class="sh-pill {{ $seatsLeft > 0 ? 'sh-pill--success' : 'sh-pill--warning' }}">{{ $seatsLeft > 0 ? 'Còn '.$seatsLeft.' chỗ' : 'Hết chỗ' }}</span>
-                @else
-                  <span class="sh-pill sh-pill--success">Còn chỗ</span>
-                @endif
-                @if($seatsLeft !== null && $seatsLeft <= 0)
-                  <span class="sh-btn sh-btn--sm sh-btn--disabled" aria-disabled="true">Hết chỗ</span>
-                @else
-                  <button type="button" class="sh-btn sh-btn--sm sh-btn--primary" data-enroll-course="{{ $course->id }}">Đăng ký ngay</button>
-                @endif
-              @endif
-            </div>
-          </article>
+              </p>
+              <a class="course-reference-card__action" href="{{ $href }}">
+                Vào học
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            </article>
           @endif
         @endforeach
       </div>

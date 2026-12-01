@@ -6,7 +6,7 @@ use App\Models\SiteBanner;
 use App\Services\PublicContentService;
 use Illuminate\Http\Request;
 
-/** GET /tutors — danh sách gia sư công khai (khách + học sinh): tìm kiếm, lọc, phân trang 30/trang phía server. */
+/** GET /tutors — danh sách gia sư công khai: tìm kiếm, lọc, phân trang 30/trang phía server. */
 class TutorDirectoryController extends Controller
 {
     public const PER_PAGE = 30;

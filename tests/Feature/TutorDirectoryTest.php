@@ -114,12 +114,14 @@ class TutorDirectoryTest extends TestCase
         $teacher = $this->makeTeacher();
 
         // Trang chủ gia sư: viewer cho biết gia sư nào là chính mình; chính mình không xuất hiện trong danh sách giới thiệu.
-        $home = $this->actingAs($teacher)->get('/teacher')->assertOk()->assertSee('Danh sách gia sư');
+        $home = $this->actingAs($teacher)->get('/teacher')->assertOk()
+            ->assertSee('href="'.route('tutors.index').'" class="main-nav__link">Danh sách gia sư</a>', false);
         $this->assertSame($teacher->teacherProfile->id, $home->viewData('viewer')['ownTeacherId']);
 
-        // /tutors: cấu hình khung hồ sơ (window.tutorDirectoryConfig) đổi theo vai trò người xem.
-        $this->actingAs($teacher)->get('/tutors')->assertOk()->assertSee('Tìm gia sư phù hợp với bạn')
-            ->assertSee('"canEnroll":false', false)->assertSee('"isGuest":false', false);
+        // /tutors mở cùng danh sách hồ sơ cho cả ba vai trò, với CTA theo ngữ cảnh người xem.
+        $this->actingAs($teacher)->get('/tutors')->assertOk()->assertSee('Tìm gia sư')
+            ->assertSee('"canEnroll":false', false)->assertSee('"isGuest":false', false)
+            ->assertSee('href="'.route('tutors.index').'" class="main-nav__link main-nav__link--active">Danh sách gia sư</a>', false);
         $this->actingAs($this->makeStudent())->get('/tutors')->assertOk()
             ->assertSee('"canEnroll":true', false)->assertSee('"isGuest":false', false);
         $this->asGuest()->get('/tutors')->assertOk()

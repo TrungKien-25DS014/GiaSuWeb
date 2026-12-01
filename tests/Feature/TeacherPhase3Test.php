@@ -282,7 +282,7 @@ class TeacherPhase3Test extends TestCase
 
     // ------------------------------------------------------------------ Chỉ hiện "chờ duyệt" và "đang mở"; từ chối báo qua email
 
-    public function test_teacher_sees_only_pending_and_open_courses_in_home_and_course_list(): void
+    public function test_teacher_course_list_shows_only_pending_and_open_courses(): void
     {
         $t = $this->makeTeacher();
         $this->makeCourse($t, 1, ['subject' => 'Khóa đang mở']);
@@ -290,13 +290,35 @@ class TeacherPhase3Test extends TestCase
         $this->makeCourse($t, 1, ['subject' => 'Khóa nháp mồ côi', 'status' => 'draft']);
         $this->makeCourse($t, 1, ['subject' => 'Khóa bị từ chối', 'status' => 'draft', 'approval_status' => 'rejected']);
 
-        foreach (['/teacher', '/teacher/courses'] as $url) {
-            $this->actingAs($t)->get($url)->assertOk()
-                ->assertSee('Khóa đang mở')->assertSee('Khóa chờ duyệt')
-                ->assertSee('teacher-course-card', false)
-                ->assertSee('Lớp của tôi')
-                ->assertDontSee('Khóa nháp mồ côi')->assertDontSee('Khóa bị từ chối')->assertDontSee('Bản nháp');
-        }
+        $this->actingAs($t)->get('/teacher/courses')->assertOk()
+            ->assertSee('Khóa đang mở')->assertSee('Khóa chờ duyệt')
+            ->assertSee('Lớp của tôi')
+            ->assertSee('tc-course-card', false)->assertDontSee('teacher-course-card', false)
+            ->assertDontSee('Khóa nháp mồ côi')->assertDontSee('Khóa bị từ chối')->assertDontSee('Bản nháp');
+    }
+
+    public function test_teacher_course_management_page_renders_real_course_progress_and_pending_enrollment(): void
+    {
+        $teacher = $this->makeTeacher();
+        $course = $this->makeCourse($teacher, 3, ['subject' => 'Toán nâng cao', 'max_students' => 8]);
+        $active = $this->enrollActive($this->makeStudent(['full_name' => 'Học viên đang học']), $course);
+        $pending = $this->registerAs($this->makeStudent(['full_name' => 'Học viên chờ duyệt']), $course);
+        $course->sessions[0]->update(['status' => 'completed']);
+
+        $html = $this->actingAs($teacher)->get('/teacher/courses')->assertOk()
+            ->assertSee('data-course-filter="published"', false)
+            ->assertSee('data-course-search', false)
+            ->assertSee('data-pending-overview', false)
+            ->assertSee('data-course-enrollment-action="confirm"', false)
+            ->assertSee('data-course-enrollment-action="reject"', false)
+            ->assertSee('Học viên đang học')
+            ->assertSee('Học viên chờ duyệt')
+            ->assertSee($pending->id)
+            ->getContent();
+
+        $this->assertSame('active', $active->fresh()->status);
+        $this->assertSame('pending_confirmation', $pending->fresh()->status);
+        $this->assertStringContainsString('aria-valuenow="33"', $html);
     }
 
     public function test_rejecting_a_course_sends_email_with_reason_to_the_teacher(): void

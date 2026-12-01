@@ -300,6 +300,24 @@ a.sh-notif__main:hover { background: var(--color-neutral-50); }
 .sh-cc__next { margin-top: var(--space-2); font-size: var(--font-size-xs); color: var(--color-text-secondary); line-height: var(--line-height-snug); }
 .sh-cc__next a { color: var(--color-brand-700); font-weight: var(--font-weight-semibold); text-decoration: underline; }
 
+.student-course-card__status {
+  position: relative; z-index: 2; display: inline-flex; flex: none; align-items: center;
+  padding: 5px 9px; border-radius: 999px; background: #F2F1EE; color: #6C685D;
+  font-size: 9px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+}
+.student-course-card__status.sh-pill--success { background: #D9F7EA; color: #057A59; }
+.student-course-card__status.sh-pill--warning { background: #FFF2D6; color: #A87309; }
+.student-course-card__status.sh-pill--danger { background: #F3E9E8; color: #8A514A; }
+.student-course-card__progress { margin-top: 1px; }
+.student-course-card__progress-label {
+  display: flex; justify-content: space-between; gap: 8px; margin: 0 0 7px;
+  color: #777188; font-size: 10px; line-height: 1.3;
+}
+.student-course-card__progress-label strong { color: #6420A8; font-variant-numeric: tabular-nums; }
+.student-course-card__progress-track { height: 7px; overflow: hidden; border-radius: 999px; background: #F1E8D4; }
+.student-course-card__progress-fill { width: var(--progress, 0%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6420A8, #D12BDC); }
+.student-course-card__next { min-height: 2.8em; margin: 11px 0 14px; color: #777188; font-size: 10px; line-height: 1.4; }
+
 
 /* ========================================================================
    Merged page: Học tập (Khóa học + Lịch học) — #student-learn

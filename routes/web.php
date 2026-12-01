@@ -3,12 +3,12 @@
 use App\Http\Controllers\AchievementController;
 use App\Http\Controllers\AdminBannerController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Api\CourseSessionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\StudentController;
-use App\Http\Controllers\StudentScheduleController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\TutorDirectoryController;
 use Illuminate\Support\Facades\Route;
@@ -60,10 +60,18 @@ Route::middleware(['auth', 'active', 'presence', 'role:student'])->group(functio
 // ------------------------------------------------------------------ Gia sư
 Route::middleware(['auth', 'active', 'presence', 'role:teacher'])->prefix('teacher')->group(function () {
     Route::get('/', [TeacherController::class, 'dashboard'])->name('teacher.dashboard');
-    // "Khóa dạy của bạn": danh sách khóa + học sinh chờ/đang học (gộp, không còn trang riêng cho học sinh).
+    Route::get('/enrollments/pending', [TeacherController::class, 'pendingEnrollments'])->name('teacher.enrollments.pending');
+    // Danh sách khóa dạy; các đơn chờ xác nhận có trang riêng và khối xử lý nhanh trên dashboard.
     // Tạo khóa học mới nằm trong modal "Đăng ký môn dạy", không có trang riêng.
     Route::get('/courses', [TeacherController::class, 'coursesIndex'])->name('teacher.courses.index');
     Route::get('/courses/{course}', [TeacherController::class, 'courseShow'])->name('teacher.courses.show')->whereUuid('course');
+    Route::post('/courses/{course}/sessions', [CourseSessionController::class, 'storeForCourse'])
+        ->name('teacher.courses.sessions.store')
+        ->whereUuid('course');
+    Route::get('/courses/{course}/sessions/{session}/live', [TeacherController::class, 'liveRoom'])
+        ->name('teacher.courses.sessions.live')
+        ->whereUuid('course')
+        ->whereUuid('session');
 });
 
 // ------------------------------------------------------------------ Admin

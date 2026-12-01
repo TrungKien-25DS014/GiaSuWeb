@@ -76,6 +76,18 @@ class LiveStartNotificationTest extends TestCase
         $this->assertSame($first->id, $again->id);
     }
 
+    public function test_live_can_start_earlier_when_opening_window_is_disabled(): void
+    {
+        $teacher = $this->makeTeacher();
+        $session = $this->makeCourse($teacher)->sessions->first();
+        config(['giasu.live.open_before_minutes' => -1]);
+        $this->travelTo($session->scheduled_at->copy()->subHours(2));
+
+        $live = app(LiveSessionService::class)->start($session);
+
+        $this->assertSame($session->id, $live->course_session_id);
+    }
+
     public function test_live_services_resolve_from_container_with_their_dependencies(): void
     {
         $this->assertInstanceOf(LiveRecordingCleanupService::class, app(LiveRecordingCleanupService::class));

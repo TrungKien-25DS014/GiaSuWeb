@@ -85,6 +85,7 @@
     @if(auth()->user()->role === 'teacher')
       <script src="{{ asset('js/teacher-profile.js') }}"></script>
       <script src="{{ asset('js/course-register-modal.js') }}"></script>
+      <script src="{{ asset('js/teacher-enrollment-actions.js') }}"></script>
     @endif
   @endauth
   @stack('scripts')

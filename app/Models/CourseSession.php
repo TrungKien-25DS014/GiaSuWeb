@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class CourseSession extends Model
 {
@@ -28,6 +29,11 @@ class CourseSession extends Model
     public function liveSession()
     {
         return $this->hasOne(LiveSession::class);
+    }
+
+    public function materials()
+    {
+        return $this->hasMany(CourseSessionMaterial::class, 'session_id');
     }
 
     /** Các buổi học thuộc khóa của 1 gia sư (theo teacher_profiles.id). */
@@ -117,7 +123,7 @@ class CourseSession extends Model
     }
 
     /** Giờ kết thúc (thực tế hoặc dự kiến) = scheduled_at + displayMinutes(). */
-    public function endsAt(?int $planned = null): \Illuminate\Support\Carbon
+    public function endsAt(?int $planned = null): Carbon
     {
         return $this->scheduled_at->copy()->addMinutes($this->displayMinutes($planned));
     }

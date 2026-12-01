@@ -15,9 +15,11 @@ use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseMaterialController;
 use App\Http\Controllers\Api\CourseSessionController;
+use App\Http\Controllers\Api\CourseSessionMaterialController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\StudentScheduleController;
 use App\Http\Controllers\Api\TeacherLocationController;
 use App\Http\Controllers\Api\TeacherProfileController;
@@ -67,7 +69,7 @@ Route::get('/teacher-documents/{document}/file', [TeacherProfileController::clas
 Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
 
     // Heartbeat "đang online" (public/js/presence.js gọi định kỳ); middleware presence ghi users.last_seen_at
-    Route::get('/presence/ping', [\App\Http\Controllers\Api\PresenceController::class, 'ping']);
+    Route::get('/presence/ping', [PresenceController::class, 'ping']);
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
@@ -87,6 +89,11 @@ Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
 
     // Chi tiết ghi danh: học sinh chủ đơn / gia sư chủ khóa / admin
     Route::get('/enrollments/{enrollment}', [EnrollmentController::class, 'show']);
+
+    // Tài liệu của từng buổi live (quyền được kiểm tra theo chủ khóa / học sinh đã xác nhận).
+    Route::get('/course-sessions/{session}/materials', [CourseSessionMaterialController::class, 'index']);
+    Route::get('/course-session-materials/{material}/download', [CourseSessionMaterialController::class, 'download'])
+        ->name('course-session-materials.download');
 
     // ============================== STUDENT
     Route::middleware('role:student')->group(function () {
@@ -127,6 +134,7 @@ Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
         Route::post('/courses/{course}/publish', [CourseController::class, 'publish']);
         Route::post('/courses/{course}/unpublish', [CourseController::class, 'unpublish']);
         Route::post('/courses/{course}/thumbnail', [CourseController::class, 'uploadThumbnail']);
+        Route::post('/courses/{course}/sessions', [CourseSessionController::class, 'storeForCourse']);
         Route::get('/courses/{course}/materials', [CourseMaterialController::class, 'indexForTeacher']);
         Route::post('/courses/{course}/materials', [CourseMaterialController::class, 'store']);
         Route::delete('/courses/{course}/materials/{material}', [CourseMaterialController::class, 'destroy']);
@@ -138,6 +146,8 @@ Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
         Route::patch('/course-sessions/{session}', [CourseSessionController::class, 'update']);
         Route::post('/course-sessions/{session}/start-live', [CourseSessionController::class, 'startLive']);
         Route::post('/course-sessions/{session}/end-live', [CourseSessionController::class, 'endLive']);
+        Route::post('/course-sessions/{session}/materials', [CourseSessionMaterialController::class, 'store']);
+        Route::delete('/course-sessions/{session}/materials/{material}', [CourseSessionMaterialController::class, 'destroy']);
 
         Route::put('/teacher-locations', [TeacherLocationController::class, 'update'])->middleware('throttle:location');
     });

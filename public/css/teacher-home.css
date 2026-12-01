@@ -96,8 +96,9 @@
 
 /* ---------- Lưới card ---------- */
 .th-grid { display: grid; gap: var(--space-5); padding: 0; margin: 0; list-style: none; }
-.th-grid--classes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.th-grid--classes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .th-grid--students { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-3); }
+.th-grid--orders { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
 .th-grid--tutors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* ---------- Card học viên ---------- */
@@ -115,6 +116,27 @@
 .th-stu__course { font-size: var(--font-size-xs); color: var(--th-ink-2); overflow-wrap: anywhere; }
 .th-stu:focus-visible { outline: 3px solid var(--color-brand-300); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .th-stu:hover { transform: translateY(-2px); box-shadow: var(--th-e2); } }
+
+/* ---------- Đơn đăng ký chờ xác nhận ---------- */
+.th-order__card {
+  display: flex; flex-direction: column; min-width: 0; height: 100%; padding: var(--space-5);
+  border: 1px solid var(--th-line); border-top: 3px solid var(--color-accent-500); border-radius: var(--radius-md);
+  background: #fff; box-shadow: var(--th-e1);
+}
+.th-order__head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.th-order__student { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; width: 100%; }
+.th-order__name { min-width: 0; font-size: var(--font-size-base); font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
+.th-order__details { display: grid; gap: var(--space-3); margin: var(--space-5) 0; }
+.th-order__details > div { min-width: 0; }
+.th-order__details dt { color: var(--th-ink-3); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.th-order__details dd { margin: 2px 0 0; color: var(--th-ink); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.th-order__actions { display: flex; gap: var(--space-2); margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--th-line); }
+.th-order__actions .th-btn { flex: 1; }
+.th-order__actions .th-btn:disabled { cursor: wait; opacity: .7; }
+.th-orders-page { padding-block: var(--space-8); }
+.th-orders-page__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
+.th-orders-page__head .th-section__title { font-size: var(--font-size-xl); }
+.th-orders-page__pagination { margin-top: var(--space-6); }
 
 /* ---------- Empty state ---------- */
 .th-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-6); text-align: center; background: var(--th-brand-soft); border: 1px dashed var(--color-brand-200); border-radius: var(--th-radius); }
@@ -222,7 +244,11 @@ a.th-notif__main:hover { background: var(--color-neutral-50); }
   .th-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
   .th-col-aside { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 }
-@media (min-width: 720px) and (max-width: 1099px) {
+@media (min-width: 860px) and (max-width: 1099px) {
+  .th-grid--classes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .th-grid--tutors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 720px) and (max-width: 859px) {
   .th-grid--classes, .th-grid--tutors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 719px) {

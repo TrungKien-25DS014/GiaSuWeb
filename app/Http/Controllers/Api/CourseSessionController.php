@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\CourseSession;
 use App\Models\Enrollment;
 use App\Services\CourseSessionService;
@@ -11,6 +12,7 @@ use App\Services\LiveSessionService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class CourseSessionController extends Controller
 {
@@ -43,7 +45,7 @@ class CourseSessionController extends Controller
                             $e->student,
                             'student.live_started',
                             'Buổi live vừa bắt đầu',
-                            "Gia sư vừa bắt đầu buổi ".($session->title ? $session->title : "buổi {$session->session_no}")." của khóa {$session->course->subject}.",
+                            'Gia sư vừa bắt đầu buổi '.($session->title ? $session->title : "buổi {$session->session_no}")." của khóa {$session->course->subject}.",
                             null
                         );
                     }
@@ -118,6 +120,50 @@ class CourseSessionController extends Controller
         return response()->json($session->fresh());
     }
 
+    public function storeForCourse(Request $request, Course $course)
+    {
+        $this->authorizeCourseTeacher($request, $course);
+
+        abort_if($course->status === 'closed', 409, 'Khóa học đã đóng, không thể thêm buổi live.');
+        abort_if(
+            $course->status === 'draft' && $course->approval_status === Course::APPROVAL_PENDING,
+            409,
+            'Khóa học đang chờ Admin duyệt nên chưa thể thêm buổi live.'
+        );
+
+        $data = $request->validate([
+            'scheduled_at' => ['required', 'date', 'after:now'],
+            'title' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $session = DB::transaction(function () use ($course, $data) {
+            $lockedCourse = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $nextSessionNo = max(
+                (int) $lockedCourse->num_live_sessions,
+                (int) $lockedCourse->sessions()->max('session_no')
+            ) + 1;
+            abort_if($nextSessionNo > 100, 409, 'Khóa học đã đạt giới hạn 100 buổi live.');
+
+            $session = $lockedCourse->sessions()->create([
+                'session_no' => $nextSessionNo,
+                'title' => $data['title'] ?? null,
+                'scheduled_at' => $data['scheduled_at'],
+                'status' => 'scheduled',
+            ]);
+            $lockedCourse->update(['num_live_sessions' => $nextSessionNo]);
+
+            return $session;
+        });
+
+        if ($request->expectsJson()) {
+            return response()->json($session, 201);
+        }
+
+        return redirect()
+            ->route('teacher.courses.show', ['course' => $course->id])
+            ->with('success', "Đã tạo Buổi {$session->session_no}.");
+    }
+
     // Các buổi live sắp tới của gia sư (trang "Học sinh & Buổi học")
     public function upcoming(Request $request)
     {
@@ -189,5 +235,10 @@ class CourseSessionController extends Controller
     protected function authorizeTeacher(Request $request, CourseSession $session): void
     {
         abort_if($session->course->teacher->user_id !== $request->user()->id, 403, 'Không phải khóa học của bạn');
+    }
+
+    protected function authorizeCourseTeacher(Request $request, Course $course): void
+    {
+        abort_if($course->teacher?->user_id !== $request->user()->id, 403, 'Không phải khóa học của bạn');
     }
 }

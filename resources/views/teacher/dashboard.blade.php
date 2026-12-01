@@ -72,10 +72,10 @@
             @else Không có buổi nào. Bạn có thể nghỉ ngơi hoặc mở thêm lớp.@endif
           </span>
         </a>
-        <a class="hero-stats__item" href="#th-students">
+        <a class="hero-stats__item" href="#th-pending-orders">
           <span class="hero-stats__label">Chờ bạn xác nhận</span>
-          <strong class="hero-stats__value">{{ $stats['pending_students'] }} <small>học viên</small></strong>
-          <span class="hero-stats__hint">{{ $stats['pending_students'] > 0 ? 'Xác nhận trước khi lớp bắt đầu để học viên kịp tham gia.' : 'Chưa có đơn đăng ký nào cần xử lý.' }}</span>
+          <strong class="hero-stats__value" data-pending-order-count>{{ $stats['pending_students'] }} <small>đơn</small></strong>
+          <span class="hero-stats__hint" data-pending-order-hint>{{ $stats['pending_students'] > 0 ? 'Xác nhận trước khi lớp bắt đầu để học viên kịp tham gia.' : 'Chưa có đơn đăng ký nào cần xử lý.' }}</span>
         </a>
         <a class="hero-stats__item" href="{{ $nextSession ? route('teacher.courses.show', $nextSession->course_id) : route('teacher.courses.index') }}">
           <span class="hero-stats__label">Buổi kế tiếp</span>
@@ -125,67 +125,34 @@
           @else
             <div class="th-grid th-grid--classes">
               @foreach($myCourses as $course)
-                @include('partials.teacher-course-card', ['course' => $course])
+                @include('partials.teacher-course-management-card', ['course' => $course, 'showPendingActions' => false])
               @endforeach
             </div>
           @endif
         </section>
 
-        {{-- ---- 2. Học viên của bạn: chờ xác nhận + đang học (chỉ tên, ảnh, lớp; không lộ email/SĐT) ---- --}}
-        <section class="th-section" aria-labelledby="th-students-title" id="th-students">
+        {{-- ---- 2. Đơn chờ xác nhận (chỉ nạp tên + ảnh, không lộ email/SĐT) ---- --}}
+        <section class="th-section" aria-labelledby="th-pending-orders-title" id="th-pending-orders" data-pending-orders data-pending-total="{{ $pendingOrdersTotal }}">
           <div class="th-section__head">
             <div>
-              <h2 class="th-section__title" id="th-students-title">Học viên của bạn</h2>
-              <p class="th-section__subtitle">Đơn đăng ký đang chờ bạn xác nhận và học viên đang theo học. Bấm vào thẻ để mở lớp tương ứng.</p>
+              <h2 class="th-section__title" id="th-pending-orders-title">Đơn chờ xác nhận</h2>
+              <p class="th-section__subtitle">Xem thông tin đăng ký rồi xác nhận hoặc từ chối yêu cầu học tập.</p>
             </div>
           </div>
 
-          @if($pendingStudents->isEmpty() && $activeStudents->isEmpty())
-            <div class="th-empty">
-              <p class="th-empty__text">Chưa có học viên nào đăng ký lớp của bạn. Khi có học viên, thông tin sẽ hiện tại đây.</p>
-            </div>
-          @else
-            @if($pendingStudents->isNotEmpty())
-              <h3 class="th-subhead th-subhead--attention">Chờ bạn xác nhận ({{ $stats['pending_students'] }})</h3>
-              <ul class="th-grid th-grid--students">
-                @foreach($pendingStudents as $e)
-                  <li>
-                    <a class="th-stu th-stu--pending" href="{{ route('teacher.courses.show', $e->course_id) }}">
-                      @if($e->student?->avatar_url)
-                        <img class="th-stu__avatar" src="{{ $e->student->avatar_url }}" alt="" loading="lazy" width="44" height="44" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'th-stu__avatar th-stu__avatar--initials',textContent:this.dataset.i}))" data-i="{{ $initialsOf($e->student->full_name) }}">
-                      @else
-                        <span class="th-stu__avatar th-stu__avatar--initials" aria-hidden="true">{{ $initialsOf($e->student?->full_name) }}</span>
-                      @endif
-                      <span class="th-stu__info">
-                        <span class="th-stu__name">{{ $e->student?->full_name ?: 'Học viên' }}</span>
-                        <span class="th-stu__course">{{ $e->course?->subject }}</span>
-                      </span>
-                      <span class="th-pill th-pill--warning">Chờ xác nhận</span>
-                    </a>
-                  </li>
-                @endforeach
-              </ul>
-            @endif
-            @if($activeStudents->isNotEmpty())
-              <h3 class="th-subhead">Đang học</h3>
-              <ul class="th-grid th-grid--students">
-                @foreach($activeStudents as $e)
-                  <li>
-                    <a class="th-stu" href="{{ route('teacher.courses.show', $e->course_id) }}">
-                      @if($e->student?->avatar_url)
-                        <img class="th-stu__avatar" src="{{ $e->student->avatar_url }}" alt="" loading="lazy" width="44" height="44" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'th-stu__avatar th-stu__avatar--initials',textContent:this.dataset.i}))" data-i="{{ $initialsOf($e->student->full_name) }}">
-                      @else
-                        <span class="th-stu__avatar th-stu__avatar--initials" aria-hidden="true">{{ $initialsOf($e->student?->full_name) }}</span>
-                      @endif
-                      <span class="th-stu__info">
-                        <span class="th-stu__name">{{ $e->student?->full_name ?: 'Học viên' }}</span>
-                        <span class="th-stu__course">{{ $e->course?->subject }}</span>
-                      </span>
-                      <span class="th-pill th-pill--success">Đang học</span>
-                    </a>
-                  </li>
-                @endforeach
-              </ul>
+          <div class="th-empty" data-pending-orders-empty @if($pendingOrders->isNotEmpty()) hidden @endif>
+            <p class="th-empty__text">Chưa có đơn nào cần xác nhận</p>
+          </div>
+          @if($pendingOrders->isNotEmpty())
+            <ul class="th-grid th-grid--orders" data-pending-order-list>
+              @foreach($pendingOrders as $enrollment)
+                @include('partials.teacher-pending-enrollment-card', ['enrollment' => $enrollment])
+              @endforeach
+            </ul>
+            @if($pendingOrdersTotal > $pendingOrders->count())
+              <p class="th-more" data-pending-orders-more>
+                <a class="th-link" href="{{ route('teacher.enrollments.pending') }}">Xem tất cả đơn →</a>
+              </p>
             @endif
           @endif
         </section>
@@ -254,11 +221,11 @@
       </aside>
     </div>
 
-    {{-- ============ GIA SƯ: gộp nổi bật + danh sách, hiện 10 đầu, nút xem thêm ============ --}}
+    {{-- ============ GIA SƯ: gộp nổi bật + danh sách, hiện đủ 10 đầu, nút xem thêm ============ --}}
     @php
       $allTutors = $featuredTutors->merge($tutorList)->unique('id');
-      $visibleTutors = $allTutors->take(10);
-      $hiddenTutors  = $allTutors->skip(10);
+      $visibleTutors = $allTutors->take($visibleTutorsLimit);
+      $hiddenTutors  = $allTutors->skip($visibleTutorsLimit);
     @endphp
     <section class="th-section th-section--wide" aria-labelledby="th-tutors-title" id="featured-tutors">
       <div class="th-section__head">
@@ -274,25 +241,29 @@
           <p class="th-empty__text">Tháng này chưa có gia sư nào nhận được đánh giá.</p>
         </div>
       @else
-        <div class="th-grid th-grid--tutors" id="th-tutor-grid">
-          {{-- 10 gia sư đầu: luôn hiển thị --}}
-          @foreach($visibleTutors as $tutor)
-            @include('partials.tutor-directory-card', [
-              'tutor'       => $tutor,
-              'ownTeacherId'=> $viewer['ownTeacherId'],
-              'rank'        => $loop->iteration,
-            ])
-          @endforeach
-
-          {{-- Phần còn lại: ẩn, chờ nút "Xem thêm" --}}
-          @foreach($hiddenTutors as $tutor)
-            <div class="th-tutor-extra" style="display:none" aria-hidden="true">
-              @include('partials.tutor-directory-card', [
-                'tutor'       => $tutor,
-                'ownTeacherId'=> $viewer['ownTeacherId'],
+        <div class="ts-page ts-library">
+          <div class="tc-grid ts-grid th-grid--tutors" id="th-tutor-grid">
+            {{-- 10 gia sư đầu: luôn hiển thị --}}
+            @foreach($visibleTutors as $tutor)
+              @include('partials.tutor-scholar-card', [
+                'tutor' => $tutor,
+                'asListItem' => false,
+                'ownTeacherId' => $viewer['ownTeacherId'],
+                'rank' => $loop->iteration,
               ])
-            </div>
-          @endforeach
+            @endforeach
+
+            {{-- Phần còn lại: ẩn, chờ nút "Xem thêm" --}}
+            @foreach($hiddenTutors as $tutor)
+              <div class="th-tutor-extra" style="display:none" aria-hidden="true">
+                @include('partials.tutor-scholar-card', [
+                  'tutor' => $tutor,
+                  'asListItem' => false,
+                  'ownTeacherId' => $viewer['ownTeacherId'],
+                ])
+              </div>
+            @endforeach
+          </div>
         </div>
 
         @if($hiddenTutors->isNotEmpty())
@@ -378,7 +349,9 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/page-wide.css') }}?v={{ filemtime(public_path('css/page-wide.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/tutor-card.css') }}">
-<link rel="stylesheet" href="{{ asset('css/teacher-home.css') }}">
+<link rel="stylesheet" href="{{ asset('css/tutors-scholar.css') }}?v={{ filemtime(public_path('css/tutors-scholar.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/teacher-home.css') }}?v={{ filemtime(public_path('css/teacher-home.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/teacher-courses.css') }}?v={{ filemtime(public_path('css/teacher-courses.css')) }}">
 @endpush
 
 @push('scripts')

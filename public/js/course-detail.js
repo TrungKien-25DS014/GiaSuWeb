@@ -23,8 +23,8 @@
 
   // Trạng thái buổi học: nhãn chữ + class (không chỉ dựa vào màu)
   const SESSION_LABEL = { upcoming: 'Chưa diễn ra', live: 'Đang diễn ra', completed: 'Hoàn tất', missed: 'Bỏ lỡ', cancelled: 'Đã hủy' };
-  const SESSION_DOT = { live: 'timeline__dot--live', completed: 'timeline__dot--done', missed: 'timeline__dot--missed', cancelled: 'timeline__dot--missed' };
   const SESSION_CHIP = { live: 'cd-chip--live', completed: 'cd-chip--done', missed: 'cd-chip--missed', cancelled: 'cd-chip--cancelled', upcoming: '' };
+  const RATING_LABELS = ['Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời'];
 
   let enrollment = null;
   let countdownTimer = null;
@@ -73,12 +73,24 @@
     const tUser = teacher.user || {};
     const sessions = course.sessions || [];
     const done = sessions.filter((s) => s.status === 'completed').length;
+    const progress = sessions.length ? Math.round((done / sessions.length) * 100) : 0;
+    const teacherName = tUser.full_name || 'Gia sư';
+    const teacherInitial = teacherName.trim().split(/\s+/).pop() || 'G';
+    const initials = Array.from(teacherInitial).slice(0, 1).join('').toUpperCase();
+    const avatarUrl = tUser.avatar_url ? safeUrl(tUser.avatar_url) : '';
+    const avatar = `<span class="student-course-detail__avatar student-course-detail__avatar--initial" aria-hidden="true">${esc(initials)}${avatarUrl && avatarUrl !== '#'
+      ? `<img src="${esc(avatarUrl)}" alt="" loading="lazy" onerror="this.remove()">`
+      : ''}</span>`;
 
     document.title = `${course.subject || 'Khóa học'} | GiaSuKetNoi`;
     document.getElementById('breadcrumb-current').textContent = course.subject || '';
     document.getElementById('course-title').textContent = course.subject || '';
-    document.getElementById('course-subdesc').textContent =
-      `Gia sư: ${tUser.full_name || ''} · Đã học ${done}/${sessions.length} buổi livestream`;
+    document.getElementById('course-subdesc').innerHTML = `
+      <span class="student-course-detail__meta-item student-course-detail__teacher-chip">${avatar}<span>Gia sư: <strong>${esc(teacherName)}</strong></span></span>
+      <span class="student-course-detail__meta-item student-course-detail__progress-chip">
+        <span>Đã học</span><strong>${done}/${sessions.length}</strong><span>buổi livestream</span>
+        <span class="student-course-detail__progress" role="progressbar" aria-label="Tiến độ buổi học" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></span>
+      </span>`;
 
     const [cls, text] = STATUS_BADGE[enrollment.status] || ['badge--info', enrollment.status];
     const badge = document.getElementById('course-status-badge');
@@ -119,7 +131,7 @@
     const live = sessions.find((s) => statusOf(s) === 'live');
     const next = sessions.find((s) => statusOf(s) === 'upcoming');
     const active = enrollment.status === 'active';
-    block.className = 'cd-next';
+    block.className = 'cd-next student-course-detail__hero';
 
     if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
 
@@ -130,8 +142,7 @@
         <h2 class="cd-next__title">${esc(sessionName(live))}</h2>
         <p class="cd-next__when">${esc(GsTime.dateLong(live.scheduled_at))} · ${esc(GsTime.range(live.scheduled_at, endIso(live)))}</p>
         <p class="cd-next__sub">${active ? 'Buổi live đang mở. Bấm để vào phòng học trực tiếp (2 chiều, có thể bật mic/cam).' : 'Buổi live đang mở, nhưng chỉ học sinh đang học của khóa mới vào được phòng.'}</p>
-        ${active ? '<div class="cd-next__actions"><button type="button" class="btn btn--primary" id="btn-join-live">Vào phòng live</button></div>' : ''}
-        <div class="live-room" id="student-live-room" data-live-room hidden></div>`;
+        ${active ? '<div class="cd-next__actions"><button type="button" class="btn btn--primary" id="btn-join-live">Vào phòng live</button></div>' : ''}`;
       const btn = document.getElementById('btn-join-live');
       if (btn) btn.addEventListener('click', () => joinLive(live.id));
       return;
@@ -147,6 +158,9 @@
         <p class="cd-next__sub">${estimated(next) ? `Thời lượng dự kiến ${esc(next.display_minutes || 120)} phút. ` : ''}${active
           ? 'Nút vào phòng live sẽ xuất hiện ở đây khi gia sư mở buổi học.'
           : (enrollment.status === 'pending_confirmation' ? 'Bạn sẽ vào được phòng live sau khi gia sư xác nhận đăng ký.' : '')}</p>`;
+      if (active) {
+        block.insertAdjacentHTML('beforeend', '<div class="cd-next__actions"><button type="button" class="btn btn--primary" disabled>Chờ gia sư mở phòng</button></div>');
+      }
       countdownTimer = setInterval(() => {
         const el = document.getElementById('next-countdown');
         const c = GsTime.countdown(next.scheduled_at);
@@ -166,28 +180,99 @@
   }
 
   let studentLiveRoom = null;
+  let activeLiveSession = null;
+  let leavingStudentRoom = false;
+  let replacingStudentRoom = false;
+  const studentLivePage = document.getElementById('student-live-page');
+  const studentLiveRoomContainer = studentLivePage?.querySelector('[data-live-room]');
+  const studentLiveError = studentLivePage?.querySelector('[data-live-error]');
+  const studentLiveErrorMessage = studentLivePage?.querySelector('[data-live-error-message]');
+  const studentLiveRetry = studentLivePage?.querySelector('[data-live-retry]');
 
   async function joinLive(sessionId) {
     const btn = document.getElementById('btn-join-live');
+    activeLiveSession = sortedSessions().find((session) => String(session.id) === String(sessionId));
+    if (!activeLiveSession || !studentLivePage || !studentLiveRoomContainer) {
+      GsUi.showToast('Không tìm thấy thông tin buổi live.');
+      return;
+    }
+
+    replacingStudentRoom = true;
+    studentLiveRoom?.disconnect();
+    studentLiveRoom = null;
+    replacingStudentRoom = false;
+    leavingStudentRoom = false;
+    root.hidden = true;
+    studentLivePage.hidden = false;
+    document.getElementById('page-container').classList.add('is-live-room');
+    document.querySelector('.main-content')?.classList.add('main-content--live');
+    studentLiveError.hidden = true;
+    studentLiveRetry.hidden = true;
+    studentLiveRoomContainer.hidden = false;
+    studentLiveRoomContainer.innerHTML = '<p class="teacher-live__preparing" role="status">Đang kết nối…</p>';
+    window.scrollTo(0, 0);
+
+    const course = enrollment.course || {};
+    const scheduledAt = new Date(activeLiveSession.scheduled_at);
+    const scheduledTime = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(scheduledAt);
+    const scheduledDate = new Intl.DateTimeFormat('vi-VN', {
+      weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
+    }).format(scheduledAt);
+    studentLivePage.querySelector('[data-live-session-title]').textContent = sessionName(activeLiveSession);
+    studentLivePage.querySelector('[data-live-session-details]').textContent =
+      `${course.subject || ''} · ${scheduledTime} · ${scheduledDate}`;
+
     GsUi.setLoading(btn, true, 'Đang kết nối…');
     try {
       const res = await GsApi.post(`/course-sessions/${sessionId}/join`);
-      const container = document.getElementById('student-live-room');
-      const { disconnect } = await window.GsLiveRoom.connect({
+      studentLiveRoom = await window.GsLiveRoom.connect({
         host: res.livekit_host,
         token: res.livekit_token,
-        container,
-        onDisconnected: () => { studentLiveRoom = null; },
+        container: studentLiveRoomContainer,
+        role: 'student',
+        sessionId,
+        courseName: course.subject || '',
+        sessionName: sessionName(activeLiveSession),
+        userName: cfg.userName,
+        avatarUrl: cfg.avatarUrl,
+        onDisconnected: () => {
+          if (leavingStudentRoom || replacingStudentRoom) return;
+          studentLiveRoom?.disconnect();
+          studentLiveRoom = null;
+          showStudentLiveError(new Error('Kết nối phòng live bị gián đoạn.'), true);
+        },
+        onExit: leaveStudentRoom,
       });
-      studentLiveRoom = disconnect;
-      btn.hidden = true;
     } catch (err) {
-      alert(GsUi.firstErrorMessage(err));
+      showStudentLiveError(err, true);
+    } finally {
+      GsUi.setLoading(btn, false);
     }
-    GsUi.setLoading(btn, false);
   }
 
-  window.addEventListener('beforeunload', () => { studentLiveRoom && studentLiveRoom(); });
+  function showStudentLiveError(error, canRetry) {
+    studentLiveErrorMessage.textContent = GsUi.firstErrorMessage(error);
+    studentLiveError.hidden = false;
+    studentLiveRetry.hidden = !canRetry;
+    studentLiveRoomContainer.hidden = false;
+    studentLiveRoomContainer.innerHTML = '';
+  }
+
+  function leaveStudentRoom() {
+    leavingStudentRoom = true;
+    studentLiveRoom?.disconnect();
+    studentLiveRoom = null;
+    studentLivePage.hidden = true;
+    studentLiveError.hidden = true;
+    document.getElementById('page-container').classList.remove('is-live-room');
+    document.querySelector('.main-content')?.classList.remove('main-content--live');
+    root.hidden = false;
+  }
+
+  studentLiveRetry?.addEventListener('click', () => {
+    if (activeLiveSession) joinLive(activeLiveSession.id);
+  });
+  window.addEventListener('beforeunload', () => { studentLiveRoom?.disconnect(); });
 
   function viewRecording(sessionId) {
     GsApi.get(`/course-sessions/${sessionId}/recording`)
@@ -215,12 +300,13 @@
       const st = statusOf(s);
       const cd = st === 'upcoming' ? GsTime.countdown(s.scheduled_at) : null;
       const today = cd && cd.today;
+      const statusClass = ({ live: 'live', completed: 'done', missed: 'missed', cancelled: 'cancelled', upcoming: 'up' })[st] || 'up';
       return `
-        <li class="timeline__item${s.id === nextId ? ' timeline__item--next' : ''}">
-          <span class="timeline__dot ${SESSION_DOT[st] || ''}" aria-hidden="true"></span>
-          <div>
+        <li class="timeline__item student-course-session${s.id === nextId ? ' timeline__item--next' : ''}">
+          <span class="student-course-session__dot student-course-session__dot--${statusClass}" aria-hidden="true"></span>
+          <div class="student-course-session__body">
             <p class="timeline__title">${esc(sessionName(s))}</p>
-            <div class="cd-sess__row">
+            <div class="cd-sess__row student-course-session__badges">
               <span class="cd-chip ${SESSION_CHIP[st] || ''}">${esc(SESSION_LABEL[st] || st)}</span>
               ${today ? '<span class="cd-chip cd-chip--today">Hôm nay</span>' : ''}
               ${s.id === nextId && !today ? '<span class="cd-chip cd-chip--soft">Tiếp theo</span>' : ''}
@@ -255,18 +341,24 @@
     const name = m.title || m.original_name || (isVideo ? 'Video bài giảng' : 'Tài liệu');
     const actionLabel = m.downloadable ? 'Tải xuống' : 'Xem';
     const posted = m.created_at ? `Đăng ${esc(GsTime.date(m.created_at))}` : '';
+    const icon = isVideo
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>';
+    const actionIcon = m.downloadable
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 5-5m-5 5-5-5M5 20h14"></path></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>';
     return `
       <li class="material-item">
-        <span class="material-item__icon" aria-hidden="true">${isVideo ? '🎬' : '📄'}</span>
+        <span class="material-item__icon${isVideo ? ' material-item__icon--video' : ''}" aria-hidden="true">${icon}</span>
         <div class="material-item__body">
-          <p class="material-item__name">${esc(name)}</p>
+          <p class="material-item__name" title="${esc(name)}">${esc(name)}</p>
           <div class="material-item__tags">
             <span class="cd-chip">${isVideo ? 'Video' : 'Tài liệu'}</span>
             <span class="cd-chip ${m.downloadable ? 'cd-chip--done' : 'cd-chip--soft'}">${m.downloadable ? 'Tải được' : 'Chỉ xem trực tuyến'}</span>
             ${posted ? `<span class="material-item__meta">${posted}</span>` : ''}
           </div>
         </div>
-        <a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" class="btn btn--secondary btn--sm" aria-label="${esc(actionLabel)}: ${esc(name)}">${actionLabel}</a>
+        <a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" class="btn btn--secondary btn--sm" aria-label="${esc(actionLabel)}: ${esc(name)}">${actionIcon}${actionLabel}</a>
       </li>`;
   }
 
@@ -313,35 +405,65 @@
         <div class="card__body" id="rating-alert-zone">
           <fieldset class="form-group">
             <legend class="form-label">Bạn thấy khóa học này thế nào?</legend>
-            <div class="rating rating--input mt-2" id="rating-stars">
+            <div class="rating rating--input student-course-detail__rating-stars mt-2" id="rating-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
               ${[1, 2, 3, 4, 5].map((n) => `
                 <label class="rating__star-label">
-                  <input type="radio" name="rating-score" value="${n}" class="sr-only"${n === 5 ? ' checked' : ''}>
-                  <span class="rating__star${n === 5 ? ' rating__star--filled' : ''}" aria-hidden="true">★</span>
+                  <input type="radio" name="rating-score" value="${n}" class="sr-only" aria-label="${n} sao">
+                  <span class="rating__star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
                 </label>`).join('')}
+              <span class="student-course-detail__rating-label" id="rating-label" aria-live="polite">Chọn số sao</span>
             </div>
           </fieldset>
           <div class="form-group mt-4">
             <label class="form-label" for="rating-comment">Nhận xét <span class="form-label__optional">(không bắt buộc)</span></label>
-            <textarea id="rating-comment" class="form-textarea" placeholder="Chia sẻ thêm nhận xét của bạn"></textarea>
+            <textarea id="rating-comment" class="form-textarea" maxlength="2000" placeholder="Chia sẻ thêm nhận xét của bạn"></textarea>
           </div>
-          <div class="form-actions form-actions--end">
-            <button class="btn btn--primary" id="btn-submit-rating">Gửi đánh giá</button>
+          <div class="student-course-detail__rating-footer">
+            <span class="text-sm text-secondary" id="rating-comment-count" aria-live="polite">0/2000</span>
+            <button class="btn btn--primary" id="btn-submit-rating" disabled>Gửi đánh giá</button>
           </div>
         </div>
       </article>`;
 
-    // Tô sao khi chọn (đồng bộ trực quan, input radio đã xử lý trạng thái thật)
-    document.querySelectorAll('#rating-stars input[name="rating-score"]').forEach((input) => {
-      input.addEventListener('change', () => {
-        document.querySelectorAll('#rating-stars .rating__star').forEach((star, idx) => {
-          star.classList.toggle('rating__star--filled', idx < Number(input.value));
-        });
+    const ratingStars = document.getElementById('rating-stars');
+    const ratingInputs = Array.from(ratingStars.querySelectorAll('input[name="rating-score"]'));
+    const paintRating = (score) => {
+      ratingStars.querySelectorAll('.rating__star').forEach((star, idx) => {
+        star.classList.toggle('rating__star--filled', idx < score);
       });
+      document.getElementById('rating-label').textContent = score ? RATING_LABELS[score - 1] : 'Chọn số sao';
+    };
+
+    ratingStars.querySelectorAll('.rating__star-label').forEach((label, index) => {
+      label.addEventListener('mouseenter', () => paintRating(index + 1));
+    });
+    ratingStars.addEventListener('mouseleave', () => {
+      const selected = ratingStars.querySelector('input[name="rating-score"]:checked');
+      paintRating(selected ? Number(selected.value) : 0);
+    });
+    ratingStars.addEventListener('focusout', (event) => {
+      if (ratingStars.contains(event.relatedTarget)) return;
+      const selected = ratingStars.querySelector('input[name="rating-score"]:checked');
+      paintRating(selected ? Number(selected.value) : 0);
+    });
+
+    ratingInputs.forEach((input) => {
+      input.addEventListener('change', () => {
+        const score = Number(input.value);
+        paintRating(score);
+        document.getElementById('btn-submit-rating').disabled = false;
+      });
+      input.addEventListener('focus', () => paintRating(Number(input.value)));
+    });
+
+    document.getElementById('rating-comment').addEventListener('input', (event) => {
+      document.getElementById('rating-comment-count').textContent = `${event.target.value.length}/2000`;
     });
 
     document.getElementById('btn-submit-rating').addEventListener('click', async () => {
-      const stars = Number(document.querySelector('#rating-stars input[name="rating-score"]:checked').value);
+      const selectedRating = document.querySelector('#rating-stars input[name="rating-score"]:checked');
+      if (!selectedRating) return;
+      const stars = Number(selectedRating.value);
       const comment = document.getElementById('rating-comment').value.trim();
       const btn = document.getElementById('btn-submit-rating');
       const zone = document.getElementById('rating-alert-zone');
@@ -353,6 +475,7 @@
         GsUi.showAlert(zone, GsUi.firstErrorMessage(err));
       } finally {
         GsUi.setLoading(btn, false);
+        btn.disabled = !document.querySelector('#rating-stars input[name="rating-score"]:checked');
       }
     });
   }

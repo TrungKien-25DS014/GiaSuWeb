@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Enrollment;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use App\Mail\ResetPasswordMail;
 use App\Support\PublicStorageLink;
@@ -30,6 +32,18 @@ class AppServiceProvider extends ServiceProvider
 
         // Phân trang dùng class .pagination có sẵn trong components.css (không cần Tailwind)
         Paginator::defaultView('vendor.pagination.site');
+
+        View::composer('components.navbar', function ($view): void {
+            $user = auth()->user();
+            $teacher = $user?->role === 'teacher' ? $user->teacherProfile : null;
+            $pendingEnrollmentCount = $teacher
+                ? Enrollment::awaitingTeacher()
+                    ->whereHas('course', fn ($query) => $query->where('teacher_id', $teacher->id)->visibleToTeacher())
+                    ->count()
+                : 0;
+
+            $view->with('navPendingEnrollmentCount', $pendingEnrollmentCount);
+        });
 
         // Giới hạn chung cho /api: 120 req/phút / người dùng (hoặc IP nếu chưa đăng nhập)
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));

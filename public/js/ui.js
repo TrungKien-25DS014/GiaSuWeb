@@ -55,6 +55,25 @@ const GsUi = {
     container.querySelectorAll('[data-gs-alert]').forEach((el) => el.remove());
   },
 
+  showToast(message, type = 'success') {
+    let stack = document.querySelector('[data-gs-toast-stack]');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.className = 'gs-toast-stack';
+      stack.setAttribute('data-gs-toast-stack', '');
+      stack.setAttribute('aria-live', 'polite');
+      stack.setAttribute('aria-relevant', 'additions');
+      document.body.append(stack);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `gs-toast gs-toast--${type}`;
+    toast.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+    toast.textContent = message;
+    stack.append(toast);
+    window.setTimeout(() => toast.remove(), 5000);
+  },
+
   // Chuyển lỗi 422 của Laravel ({errors: {field: [msg]}}) thành text 1 dòng để hiện gọn.
   firstErrorMessage(err) {
     if (err && err.errors) {

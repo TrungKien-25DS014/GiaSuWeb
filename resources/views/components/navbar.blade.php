@@ -13,7 +13,15 @@
       <ul class="main-nav__list">
         @if($navRole === 'teacher')
           <li><a href="{{ route('teacher.dashboard') }}" class="main-nav__link{{ $active('teacher.dashboard') }}">Trang chủ</a></li>
-          <li><a href="{{ route('teacher.courses.index') }}" class="main-nav__link{{ $active('teacher.courses.*') }}">Khóa dạy của bạn</a></li>
+          <li>
+            <a href="{{ route('teacher.courses.index') }}" class="main-nav__link{{ $active('teacher.courses.*') }}">
+              Khóa dạy của bạn
+              @if($navPendingEnrollmentCount > 0)
+                <span class="main-nav__badge" data-nav-pending-count aria-label="{{ $navPendingEnrollmentCount }} đơn chờ xác nhận">{{ $navPendingEnrollmentCount }}</span>
+              @endif
+            </a>
+          </li>
+          <li><a href="{{ route('tutors.index') }}" class="main-nav__link{{ $active('tutors.index') }}">Danh sách gia sư</a></li>
         @else
           <li><a href="{{ $navRole === 'student' ? route('student.dashboard') : route('home') }}" class="main-nav__link{{ $active('home', 'student.dashboard') }}" data-nav-home>Trang chủ</a></li>
           <li><a href="{{ route('tutors.index') }}" class="main-nav__link{{ $active('tutors.index') }}" data-nav-map>Gia sư</a></li>

@@ -1,5 +1,5 @@
-{{-- Thẻ gia sư kiểu "thẻ thư viện" — dùng chung cho /tutors, trang chủ khách và trang chủ học sinh.
-     Biến: $tutor (TeacherProfile có user, ratings_count, published_courses_count, is_online_now), $delay (ms, tùy chọn).
+{{-- Thẻ gia sư kiểu "thẻ thư viện" — dùng chung cho /tutors và trang chủ của khách, học sinh, gia sư.
+     Biến tùy chọn: $delay (ms), $rank, $ownTeacherId, $asListItem (mặc định true).
      Giữ nguyên các "móc" mà public/js/tutor-directory.js đọc: [data-tutor-card], data-teacher-id, [data-tutor-open],
      .tc__name, .tc__avatar (+ img), .tc__subjects li, class is-selected. Chỉ hiển thị dữ liệu có thật. --}}
 @php
@@ -12,8 +12,14 @@
   $tExp = $tutor->experience_years;
   $tCourses = (int) ($tutor->published_courses_count ?? 0);
   $tOnline = (bool) ($tutor->is_online_now ?? false);
+  $tLocation = ($asListItem ?? true) ? null : \App\Services\TutorDirectoryService::publicLocation($tutor);
+  $tIsOwn = isset($ownTeacherId) && (string) $ownTeacherId === (string) $tutor->id;
 @endphp
-<li class="tc ts-card" data-tutor-card data-teacher-id="{{ $tutor->id }}">
+@if($asListItem ?? true)
+<li class="tc ts-card" data-tutor-card data-teacher-id="{{ $tutor->id }}" data-name="{{ $tName }}" data-avatar="{{ $tAvatar }}" data-subjects="{{ $tSubjects->implode('|') }}" @if($tLocation) data-lat="{{ $tLocation['lat'] }}" data-lng="{{ $tLocation['lng'] }}" @endif>
+@else
+<article class="tc ts-card" data-tutor-card data-teacher-id="{{ $tutor->id }}" data-name="{{ $tName }}" data-avatar="{{ $tAvatar }}" data-subjects="{{ $tSubjects->implode('|') }}" @if($tLocation) data-lat="{{ $tLocation['lat'] }}" data-lng="{{ $tLocation['lng'] }}" @endif>
+@endif
   <div class="ts-card__paper" @isset($delay) data-reveal="fade-up" data-reveal-delay="{{ $delay }}" @endisset>
 
     {{-- Dải bookmark: điểm sao trung bình (chỉ hiện khi đã có đánh giá) --}}
@@ -39,9 +45,15 @@
         @else
           <span class="ts-card__role">Gia sư đã kiểm duyệt</span>
         @endif
+        @if($tIsOwn)
+          <span class="ts-card__role">Hồ sơ của bạn</span>
+        @endif
         @if($tutor->is_featured ?? false)
           <span class="ts-card__featured">Gia sư nổi bật</span>
         @endif
+        @isset($rank)
+          <span class="ts-card__featured">Top {{ $rank }}</span>
+        @endisset
       </div>
     </div>
 
@@ -84,4 +96,8 @@
     {{-- Nút phủ kín thẻ: cả thẻ bấm được, vẫn đúng ngữ nghĩa nút cho bàn phím / trình đọc màn hình --}}
     <button type="button" class="ts-card__open" data-tutor-open aria-haspopup="dialog" aria-expanded="false" aria-label="Xem hồ sơ gia sư {{ $tName }}"></button>
   </div>
+@if($asListItem ?? true)
 </li>
+@else
+</article>
+@endif

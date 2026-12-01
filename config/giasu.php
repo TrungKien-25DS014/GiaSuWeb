@@ -10,8 +10,8 @@
 
 return [
     'live' => [
-        // Cho phép bấm "Bắt đầu Live" sớm tối đa N phút so với giờ hẹn.
-        'open_before_minutes' => 30,
+        // Giá trị âm tắt giới hạn thời điểm bắt đầu sớm; mặc định vẫn là 30 phút.
+        'open_before_minutes' => (int) env('GIASU_LIVE_OPEN_BEFORE_MINUTES', 30),
         // Sau giờ hẹn + N phút mà chưa Live => coi là bỏ lỡ (scheduler).
         'missed_buffer_minutes' => 180,
         // Phiên live quên bấm "Kết thúc" sẽ bị hệ thống tự đóng sau N phút.
