@@ -118,7 +118,7 @@
               @php
                 $courseTeacher = $course->teacher;
                 $courseTeacherUser = $courseTeacher?->user;
-                $courseRating = (float) ($courseTeacher?->rating_avg_month ?? 0);
+                $courseRating = (int) ($courseTeacher?->rating_total ?? 0);
                 $seatsLeft = $course->max_students === null ? null : max(0, $course->max_students - $course->seats_taken);
                 $courseProfileUrl = $tutorMode === 'student'
                   ? route('student.dashboard', ['teacher_id' => $course->teacher_id]).'#teacher-map'

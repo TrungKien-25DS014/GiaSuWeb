@@ -144,6 +144,7 @@ class MockDataSeeder extends Seeder
                 'review_status' => $status,
                 'review_note' => $status === 'rejected' ? 'Hồ sơ thiếu bằng cấp, vui lòng bổ sung.' : null,
                 'rating_avg_month' => 5,
+                'rating_total' => 5,
             ]);
             $teacher->setRelation('user', $user);
             $teachers[] = $teacher;
@@ -228,7 +229,10 @@ class MockDataSeeder extends Seeder
                 ]);
             }
 
-            $teacher->update(['rating_avg_month' => round(array_sum($stars) / $n, 1)]);
+            $teacher->update([
+                'rating_avg_month' => round(array_sum($stars) / $n, 1),
+                'rating_total' => array_sum($stars),
+            ]);
 
             // ~40% gia sư có thêm khóa thứ hai (đang mở, chưa ai học)
             if ($this->rand01() < 0.4) {

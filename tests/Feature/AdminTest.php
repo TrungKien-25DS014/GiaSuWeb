@@ -13,6 +13,33 @@ use Tests\TestCase;
 
 class AdminTest extends TestCase
 {
+    public function test_admin_dashboard_monitor_and_users_share_the_admin_shell_navigation(): void
+    {
+        $routes = [
+            'admin.dashboard',
+            'admin.monitor',
+            'admin.users',
+            'admin.approvals',
+            'admin.achievements',
+            'admin.community',
+            'admin.config',
+        ];
+
+        foreach ([route('admin.dashboard'), route('admin.monitor'), route('admin.users'), route('admin.approvals')] as $path) {
+            $html = $this->actingAs($this->admin)->get($path)->assertOk()->getContent();
+            $this->assertStringContainsString('sidebar-nav', $html);
+            $this->assertStringContainsString('admin-page-shell.css', $html);
+            foreach ($routes as $route) {
+                $this->assertStringContainsString('href="'.route($route).'"', $html, "Missing {$route} from {$path}");
+            }
+        }
+
+        $dashboard = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->getContent();
+        foreach (['id="pending-grid"', 'id="summary-grid"', 'id="user-chart"', 'id="featured-teachers"', 'id="performance-list"'] as $id) {
+            $this->assertStringContainsString($id, $dashboard);
+        }
+    }
+
     public function test_config_lists_only_non_payment_defaults(): void
     {
         $res = $this->as($this->admin)->getJson('/api/admin/config')->assertOk();
@@ -163,6 +190,12 @@ class AdminTest extends TestCase
         $this->assertSame(1, $sum->json('abandoned_courses'));
         $this->assertArrayHasKey('pending_teachers', $sum->json());
         $this->assertNull($sum->json('admin_wallet'));
+        $this->assertCount(8, $sum->json('missed_sessions_by_week'));
+        $this->assertSame(4, collect($sum->json('missed_sessions_by_week'))->sum('count'));
+        $this->assertSame(0, $sum->json('open_courses'));
+        $this->assertSame(0, $sum->json('draft_courses'));
+        $this->assertSame(0, $sum->json('rejected_courses'));
+        $this->assertSame(1, $sum->json('closed_courses'));
 
         $courses = $this->as($this->admin)->getJson('/api/admin/monitor/abandoned-courses')->assertOk();
         $this->assertSame('abandoned', $courses->json('0.monitor_status'));
@@ -172,6 +205,40 @@ class AdminTest extends TestCase
         $this->as($this->admin)->getJson('/api/admin/monitor/transactions')->assertNotFound();
         $this->as($this->admin)->getJson('/api/admin/monitor/abandoned-enrollments')->assertOk()->assertJsonPath('total', 1);
         $this->as($t)->getJson('/api/admin/monitor/summary')->assertStatus(403);
+    }
+
+    public function test_admin_dashboard_summary_contains_live_chart_and_overview_data(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(10));
+        $teacher = $this->makeTeacher(['subjects' => 'Toán, Vật lý']);
+        $this->makeCourse($teacher, 1, ['subject' => 'Toán'], 0);
+
+        $summary = $this->as($this->admin)->getJson('/api/admin/monitor/summary')->assertOk()
+            ->assertJsonPath('users_total', 2)
+            ->assertJsonPath('teachers_total', 1)
+            ->assertJsonPath('teachers_approved', 1)
+            ->assertJsonPath('open_courses', 1)
+            ->assertJsonPath('sessions_today', 1)
+            ->assertJsonPath('open_courses_by_subject.0.subject', 'Toán')
+            ->assertJsonPath('open_courses_by_subject.0.count', 1)
+            ->assertJsonPath('featured_teachers.0.name', $teacher->full_name)
+            ->assertJsonPath('featured_teachers.0.courses', 1);
+
+        $this->assertCount(14, $summary->json('registrations_by_day'));
+        $this->assertSame(now()->dayOfWeek, $summary->json('registrations_by_day.13.day'));
+        $this->assertSame(1, $summary->json('registrations_by_day.13.count'));
+    }
+
+    public function test_admin_monitor_page_renders_every_monitoring_panel_and_keeps_course_actions(): void
+    {
+        $html = $this->actingAs($this->admin)->get('/admin/monitor')->assertOk()->getContent();
+
+        $this->assertStringContainsString('css/admin-monitor.css', $html);
+        $this->assertStringContainsString('js/admin-monitor.js', $html);
+        $this->assertStringContainsString('js/admin-courses.js', $html);
+        foreach (['monitor-summary-grid', 'barChart', 'donut', 'donutLegend', 'abandoned-tbody', 'courses-tbody', 'c-q', 'c-status', 'c-prev', 'c-next', 'course-detail-modal'] as $id) {
+            $this->assertStringContainsString('id="'.$id.'"', $html);
+        }
     }
 
     public function test_create_admin_command(): void

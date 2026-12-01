@@ -56,7 +56,7 @@
         loadingMsg.hidden = true;
         root.hidden = false;
         // Mỗi khối render độc lập: lỗi ở một khối không được làm mất các khối còn lại
-        [renderHeader, renderAccessBanner, renderNextSession, renderSessions, renderMaterials, renderRatingForm].forEach((fn) => {
+        [renderHeader, renderAccessBanner, renderNextSession, renderSessions, renderMaterials].forEach((fn) => {
           try { fn(); } catch (e) { if (window.console) console.error(`[course-detail] ${fn.name}`, e); }
         });
       })
@@ -393,90 +393,4 @@
       });
   }
 
-  function renderRatingForm() {
-    const block = document.getElementById('rating-block');
-    if (!['active', 'completed', 'abandoned'].includes(enrollment.status)) {
-      block.innerHTML = '';
-      return;
-    }
-    block.innerHTML = `
-      <h2 class="section__title mt-6">Đánh giá gia sư</h2>
-      <article class="card mt-4">
-        <div class="card__body" id="rating-alert-zone">
-          <fieldset class="form-group">
-            <legend class="form-label">Bạn thấy khóa học này thế nào?</legend>
-            <div class="rating rating--input student-course-detail__rating-stars mt-2" id="rating-stars" role="radiogroup" aria-label="Chọn số sao đánh giá">
-              ${[1, 2, 3, 4, 5].map((n) => `
-                <label class="rating__star-label">
-                  <input type="radio" name="rating-score" value="${n}" class="sr-only" aria-label="${n} sao">
-                  <span class="rating__star" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"></path></svg></span>
-                </label>`).join('')}
-              <span class="student-course-detail__rating-label" id="rating-label" aria-live="polite">Chọn số sao</span>
-            </div>
-          </fieldset>
-          <div class="form-group mt-4">
-            <label class="form-label" for="rating-comment">Nhận xét <span class="form-label__optional">(không bắt buộc)</span></label>
-            <textarea id="rating-comment" class="form-textarea" maxlength="2000" placeholder="Chia sẻ thêm nhận xét của bạn"></textarea>
-          </div>
-          <div class="student-course-detail__rating-footer">
-            <span class="text-sm text-secondary" id="rating-comment-count" aria-live="polite">0/2000</span>
-            <button class="btn btn--primary" id="btn-submit-rating" disabled>Gửi đánh giá</button>
-          </div>
-        </div>
-      </article>`;
-
-    const ratingStars = document.getElementById('rating-stars');
-    const ratingInputs = Array.from(ratingStars.querySelectorAll('input[name="rating-score"]'));
-    const paintRating = (score) => {
-      ratingStars.querySelectorAll('.rating__star').forEach((star, idx) => {
-        star.classList.toggle('rating__star--filled', idx < score);
-      });
-      document.getElementById('rating-label').textContent = score ? RATING_LABELS[score - 1] : 'Chọn số sao';
-    };
-
-    ratingStars.querySelectorAll('.rating__star-label').forEach((label, index) => {
-      label.addEventListener('mouseenter', () => paintRating(index + 1));
-    });
-    ratingStars.addEventListener('mouseleave', () => {
-      const selected = ratingStars.querySelector('input[name="rating-score"]:checked');
-      paintRating(selected ? Number(selected.value) : 0);
-    });
-    ratingStars.addEventListener('focusout', (event) => {
-      if (ratingStars.contains(event.relatedTarget)) return;
-      const selected = ratingStars.querySelector('input[name="rating-score"]:checked');
-      paintRating(selected ? Number(selected.value) : 0);
-    });
-
-    ratingInputs.forEach((input) => {
-      input.addEventListener('change', () => {
-        const score = Number(input.value);
-        paintRating(score);
-        document.getElementById('btn-submit-rating').disabled = false;
-      });
-      input.addEventListener('focus', () => paintRating(Number(input.value)));
-    });
-
-    document.getElementById('rating-comment').addEventListener('input', (event) => {
-      document.getElementById('rating-comment-count').textContent = `${event.target.value.length}/2000`;
-    });
-
-    document.getElementById('btn-submit-rating').addEventListener('click', async () => {
-      const selectedRating = document.querySelector('#rating-stars input[name="rating-score"]:checked');
-      if (!selectedRating) return;
-      const stars = Number(selectedRating.value);
-      const comment = document.getElementById('rating-comment').value.trim();
-      const btn = document.getElementById('btn-submit-rating');
-      const zone = document.getElementById('rating-alert-zone');
-      GsUi.setLoading(btn, true, 'Đang gửi…');
-      try {
-        await GsApi.post('/teacher-ratings', { enrollment_id: enrollmentId, stars, comment: comment || null });
-        GsUi.showAlert(zone, 'Đã gửi đánh giá, cảm ơn bạn!', 'success');
-      } catch (err) {
-        GsUi.showAlert(zone, GsUi.firstErrorMessage(err));
-      } finally {
-        GsUi.setLoading(btn, false);
-        btn.disabled = !document.querySelector('#rating-stars input[name="rating-score"]:checked');
-      }
-    });
-  }
 })();

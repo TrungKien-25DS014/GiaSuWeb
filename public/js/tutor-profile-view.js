@@ -88,7 +88,7 @@ const GsTutorProfile = (function () {
       : t.is_online ? '<span class="tp-status"><span class="tp-status__dot" aria-hidden="true"></span>Đang online</span>' : '';
 
     const ratingHtml = rated
-      ? `<span class="tp-review__stars" aria-hidden="true">${stars(t.rating_avg_month)}</span><strong>${num(t.rating_avg_month).toFixed(1)}</strong><span>(${ratingCount} đánh giá)</span>`
+      ? `<strong>★ ${num(t.rating_total)} sao</strong><span>(${ratingCount} đánh giá)</span>`
       : '<span>Chưa có đánh giá</span>';
 
     const stats = [];

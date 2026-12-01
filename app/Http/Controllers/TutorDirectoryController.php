@@ -11,7 +11,7 @@ class TutorDirectoryController extends Controller
 {
     public const PER_PAGE = 30;
 
-    public const RATING_OPTIONS = ['4.5' => 'Từ 4.5 sao', '4' => 'Từ 4 sao', '3' => 'Từ 3 sao'];
+    public const RATING_OPTIONS = ['50' => 'Từ 50 sao', '20' => 'Từ 20 sao', '10' => 'Từ 10 sao'];
 
     public const EXPERIENCE_OPTIONS = ['1' => 'Từ 1 năm', '3' => 'Từ 3 năm', '5' => 'Từ 5 năm'];
 

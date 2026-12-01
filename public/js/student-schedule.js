@@ -301,6 +301,7 @@
       ${s.pending ? '<p class="sched-modal__note">Khóa này đang chờ gia sư xác nhận. Sau khi được xác nhận, bạn mới vào được phòng học và xem tài liệu.</p>' : ''}
       ${s.conflict ? '<p class="sched-modal__note">Buổi này trùng giờ với một buổi của khóa khác. Hãy cân nhắc chọn buổi bạn muốn tham gia.</p>' : ''}
       ${s.status === 'completed' && !s.has_recording ? '<p class="sched-modal__note">Buổi này chưa có bản ghi.</p>' : ''}
+      ${s.status === 'completed' ? renderSessionRating(s) : ''}
       <div class="sched-modal__actions">${actions}</div>`;
 
     const rec = $('sched-recording');
@@ -310,10 +311,72 @@
         .catch((err) => alert(GsUi.firstErrorMessage(err)));
     });
 
+    if (s.status === 'completed' && s.can_rate) bindSessionRating(s);
+
     modal.hidden = false;
     document.body.classList.add('sched-modal-open');
     const panel = modal.querySelector('.sched-modal__panel');
     (panel.querySelector('a,button:not([data-sched-close])') || panel).focus();
+  }
+
+  function renderSessionRating(s) {
+    if (s.rated_stars) {
+      return `<div class="sched-modal__rating"><strong>Đánh giá của bạn:</strong> ${'★'.repeat(s.rated_stars)}${'☆'.repeat(5 - s.rated_stars)} (${s.rated_stars}/5)</div>`;
+    }
+    if (!s.can_rate) return '';
+    return `
+      <div class="sched-modal__rating-form" id="sched-rating-form">
+        <h3 class="sched-modal__rating-title">Đánh giá gia sư sau buổi học</h3>
+        <p class="text-sm text-secondary">Điểm sẽ cộng trực tiếp vào tổng sao của gia sư.</p>
+        <div id="sched-rating-alert"></div>
+        <fieldset class="form-group">
+          <legend class="form-label">Chọn số sao</legend>
+          <div class="rating rating--input" id="sched-rating-stars" role="radiogroup" aria-label="Chọn số sao">
+            ${[1,2,3,4,5].map((n) => `<label class="rating__star-label"><input type="radio" name="sched-rating-score" value="${n}" class="sr-only" aria-label="${n} sao"><span class="rating__star" aria-hidden="true">★</span></label>`).join('')}
+          </div>
+        </fieldset>
+        <div class="form-group mt-3">
+          <label class="form-label" for="sched-rating-comment">Nhận xét (không bắt buộc)</label>
+          <textarea id="sched-rating-comment" class="form-textarea" maxlength="2000" placeholder="Chia sẻ trải nghiệm của bạn"></textarea>
+        </div>
+        <button type="button" class="btn btn--primary" id="sched-submit-rating" disabled>Gửi đánh giá</button>
+      </div>`;
+  }
+
+  function bindSessionRating(s) {
+    const stars = $('sched-rating-stars');
+    if (!stars) return;
+    const inputs = Array.from(stars.querySelectorAll('input'));
+    inputs.forEach((input) => input.addEventListener('change', () => {
+      const score = Number(input.value);
+      stars.querySelectorAll('.rating__star').forEach((star, index) => {
+        star.classList.toggle('rating__star--filled', index < score);
+      });
+      $('sched-submit-rating').disabled = false;
+    }));
+
+    $('sched-submit-rating').addEventListener('click', async () => {
+      const selected = stars.querySelector('input:checked');
+      if (!selected) return;
+      const button = $('sched-submit-rating');
+      GsUi.setLoading(button, true, 'Đang gửi…');
+      try {
+        await GsApi.post('/teacher-ratings', {
+          enrollment_id: s.enrollment_id,
+          course_session_id: s.id,
+          stars: Number(selected.value),
+          comment: ($('sched-rating-comment').value || '').trim() || null
+        });
+        s.rated_stars = Number(selected.value);
+        s.can_rate = false;
+        s.teacher_rating_total = (s.teacher_rating_total || 0) + s.rated_stars;
+        $('sched-rating-form').innerHTML = `<strong>Đã gửi đánh giá.</strong> Tổng sao mới của gia sư: ${s.teacher_rating_total} sao.`;
+      } catch (err) {
+        GsUi.showAlert($('sched-rating-alert'), GsUi.firstErrorMessage(err), 'danger');
+      } finally {
+        GsUi.setLoading(button, false);
+      }
+    });
   }
 
   function closeModal() {

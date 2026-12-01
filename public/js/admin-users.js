@@ -18,25 +18,46 @@
   const ROLE = { student: 'Học sinh', teacher: 'Gia sư', admin: 'Admin' };
   const STATUS = { active: ['badge--success', 'Hoạt động'], suspended: ['badge--warning', 'Tạm khóa'], banned: ['badge--danger', 'Bị cấm'] };
   const REVIEW = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Bị từ chối' };
+  const STAT_ICONS = {
+    student: '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12.5v4.2c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.2"/>',
+    online: '<circle cx="12" cy="12" r="3"/><path d="M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    teacher: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+    live: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  };
+  const statIcon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STAT_ICONS[name]}</svg>`;
+  const number = (value) => Number(value || 0).toLocaleString('vi-VN');
 
   // ------------------------------------------------------------ Thống kê
   function loadStats() {
     GsApi.get('/admin/users/stats').then((s) => {
+      document.getElementById('totalUsers').textContent = number(s.total_students + s.total_teachers + s.total_admins);
       const cards = [
-        ['Tổng số học sinh', s.total_students, ''],
-        ['Học sinh đang online', s.online_students, `Hoạt động trong ${s.presence_minutes} phút gần đây`],
-        ['Tổng số gia sư', s.total_teachers, ''],
-        ['Gia sư đang dạy', s.teaching_teachers, 'Đang có buổi live diễn ra'],
-        ['Tài khoản bị khóa tạm thời', s.suspended_accounts, `${s.banned_accounts} tài khoản bị cấm`],
+        ['blue', 'student', 'Tổng số học sinh', s.total_students, ''],
+        ['sky', 'online', 'Học sinh đang online', s.online_students, `Hoạt động trong ${s.presence_minutes} phút gần đây`],
+        ['indigo', 'teacher', 'Tổng số gia sư', s.total_teachers, ''],
+        ['teal', 'live', 'Gia sư đang dạy', s.teaching_teachers, 'Đang có buổi live diễn ra'],
+        ['amber', 'lock', 'Tài khoản bị khóa tạm thời', s.suspended_accounts, `${number(s.banned_accounts)} tài khoản bị cấm`],
       ];
-      document.getElementById('user-stats').innerHTML = cards.map(([label, value, note]) => `
-        <article class="card stat-card">
-          <p class="stat-card__label">${esc(label)}</p>
-          <p class="stat-card__value">${Number(value || 0)}</p>
-          ${note ? `<p class="stat-card__delta">${esc(note)}</p>` : ''}
+      document.getElementById('user-stats').innerHTML = cards.map(([tone, icon, label, value, note]) => `
+        <article class="admin-users__stat admin-users__stat--${tone}${Number(value || 0) === 0 ? ' is-zero' : ''}">
+          <span class="admin-users__stat-icon">${statIcon(icon)}</span>
+          <span class="admin-users__stat-value">${number(value)}</span>
+          <span class="admin-users__stat-label">${esc(label)}</span>
+          <span class="admin-users__stat-note">${note ? esc(note) : '&nbsp;'}</span>
         </article>`).join('');
-    }).catch(() => { document.getElementById('user-stats').innerHTML = '<p class="text-secondary text-sm">Không tải được thống kê.</p>'; });
+    }).catch((err) => {
+      document.getElementById('totalUsers').textContent = '—';
+      document.getElementById('user-stats').innerHTML = `
+        <div class="admin-users__load-error" role="alert">
+          <span>${esc(GsUi.firstErrorMessage(err))}</span>
+          <button type="button" class="admin-users__retry" data-retry-stats>Thử lại</button>
+        </div>`;
+    });
   }
+  document.getElementById('user-stats').addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry-stats]')) loadStats();
+  });
 
   // ------------------------------------------------------------ Danh sách
   function filters() {
@@ -50,30 +71,38 @@
   }
 
   function load() {
-    tbody.innerHTML = '<tr><td colspan="8" class="text-sm text-secondary">Đang tải…</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="admin-users__table-message">Đang tải danh sách…</td></tr>';
     GsApi.get('/admin/users', filters())
       .then((res) => {
         lastPage = res.last_page || 1;
-        document.getElementById('users-total').textContent = `${res.total} tài khoản · trang ${res.current_page}/${lastPage}`;
+        document.getElementById('users-total').textContent = `${number(res.total)} tài khoản · trang ${res.current_page}/${lastPage}`;
         document.getElementById('btn-prev-user').disabled = page <= 1;
         document.getElementById('btn-next-user').disabled = page >= lastPage;
         const items = res.data || [];
         tbody.innerHTML = items.length
           ? items.map(rowHtml).join('')
-          : '<tr><td colspan="8" class="ax-empty">Không có tài khoản phù hợp.</td></tr>';
+          : '<tr><td colspan="7" class="admin-users__table-message">Không có tài khoản phù hợp.</td></tr>';
       })
-      .catch((err) => { tbody.innerHTML = `<tr><td colspan="8" class="text-sm text-secondary">${esc(GsUi.firstErrorMessage(err))}</td></tr>`; });
+      .catch((err) => {
+        tbody.innerHTML = `<tr><td colspan="7" class="admin-users__table-message" role="alert">
+          ${esc(GsUi.firstErrorMessage(err))}
+          <button type="button" class="admin-users__retry" data-retry-users>Thử tải lại</button>
+        </td></tr>`;
+      });
   }
 
   function teacherInfo(u) {
     const t = u.teacher_profile;
-    if (u.role !== 'teacher' || !t) return '<span class="text-tertiary text-sm">—</span>';
-    return `<div class="text-sm">${esc(REVIEW[t.review_status] || t.review_status)}${t.subjects ? ' · ' + esc(t.subjects) : ''}<br>
-      <span class="text-secondary">${Number(t.courses_count || 0)} khóa học${u.is_teaching_now ? ' · <strong>đang dạy</strong>' : ''}</span></div>`;
+    if (u.role !== 'teacher' || !t) return '<span class="admin-users__muted">—</span>';
+    return `<div class="admin-users__teacher-info">
+      <span>${esc(REVIEW[t.review_status] || t.review_status)}${t.subjects ? ' · ' + esc(t.subjects) : ''}</span>
+      <small>${number(t.courses_count)} khóa học${u.is_teaching_now ? ' · <strong>đang dạy</strong>' : ''}</small>
+    </div>`;
   }
 
   const pad = (n) => String(n).padStart(2, '0');
   const fmtTime = (iso) => { const d = new Date(iso); return isNaN(d) ? '—' : `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const initials = (name) => String(name || '').trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join('').toLocaleUpperCase('vi');
 
   /** Nhãn trạng thái: khóa của admin hiện "Tạm khóa đến …" hoặc "Khóa vĩnh viễn"; còn lại giữ nhãn cũ. */
   function statusLabel(u) {
@@ -85,26 +114,30 @@
   }
 
   function rowHtml(u) {
-    const [cls, text, sub] = statusLabel(u);
+    const [, text, sub] = statusLabel(u);
     const isAdmin = u.role === 'admin';
     const isSelf = u.id === selfId;
+    const statusTone = u.status === 'active' ? 'active' : u.status === 'suspended' ? 'suspended' : 'banned';
     const toggle = !isAdmin && u.status === 'active'
-      ? `<button class="btn btn--outline btn--sm" data-lock="${esc(u.id)}" data-name="${esc(u.full_name)}">Khóa</button>`
-      : (!isAdmin ? `<button class="btn btn--outline btn--sm" data-unlock="${esc(u.id)}" data-name="${esc(u.full_name)}">Mở khóa</button>` : '');
+      ? `<button class="admin-users__action admin-users__action--lock" data-lock="${esc(u.id)}" data-name="${esc(u.full_name)}">Khóa</button>`
+      : (!isAdmin ? `<button class="admin-users__action admin-users__action--unlock" data-unlock="${esc(u.id)}" data-name="${esc(u.full_name)}">Mở khóa</button>` : '');
     const canEdit = !isAdmin || isSelf;
-    const del = isAdmin ? '' : `<button class="btn btn--danger btn--sm" data-delete="${esc(u.id)}" data-name="${esc(u.full_name)}">Xóa</button>`;
+    const del = isAdmin ? '' : `<button class="admin-users__action admin-users__action--delete" data-delete="${esc(u.id)}" data-name="${esc(u.full_name)}">Xóa</button>`;
+    const roleClass = u.role === 'student' ? 'student' : u.role === 'teacher' ? 'teacher' : 'admin';
     return `
       <tr data-user='${esc(JSON.stringify(u))}'>
-        <td title="${esc(u.id)}">${esc(String(u.id).slice(0, 8))}</td>
-        <td>${esc(u.full_name)}${isSelf ? ' <span class="badge badge--info">Bạn</span>' : ''}</td>
-        <td>${esc(u.email || '')}</td>
-        <td>${esc(ROLE[u.role] || u.role)}</td>
-        <td><span class="badge ${cls}">${esc(text)}</span>${sub ? `<span class="lk-sub">${esc(sub)}</span>` : ''}<br><span class="text-sm text-secondary"><span class="ax-dot ${u.is_online ? 'ax-dot--on' : ''}"></span>${u.is_online ? 'Online' : 'Offline'}</span></td>
+        <td class="admin-users__hide-small admin-users__id" title="${esc(u.id)}">${esc(String(u.id).slice(0, 8))}</td>
+        <td class="admin-users__user-cell"><div class="admin-users__who">
+          <span class="admin-users__avatar admin-users__avatar--${roleClass}" aria-hidden="true">${esc(initials(u.full_name))}</span>
+          <span class="admin-users__who-copy"><strong>${esc(u.full_name)}${isSelf ? ' <span class="admin-users__you">Bạn</span>' : ''}</strong><small>${esc(u.email || '')}</small></span>
+        </div></td>
+        <td><span class="admin-users__role admin-users__role--${roleClass}">${esc(ROLE[u.role] || u.role)}</span></td>
+        <td><span class="admin-users__status admin-users__status--${statusTone}">${esc(text)}</span>${sub ? `<span class="admin-users__status-sub">${esc(sub)}</span>` : ''}<span class="admin-users__presence"><i class="${u.is_online ? 'is-online' : ''}" aria-hidden="true"></i>${u.is_online ? 'Online' : 'Offline'}</span></td>
         <td>${teacherInfo(u)}</td>
-        <td>${esc(GsUi.formatDate(u.created_at))}</td>
-        <td><div class="ax-actions">
-          <button class="btn btn--outline btn--sm" data-view="${esc(u.id)}">Xem</button>
-          ${canEdit ? `<button class="btn btn--outline btn--sm" data-edit="${esc(u.id)}">Sửa</button>` : ''}
+        <td class="admin-users__hide-small">${esc(GsUi.formatDate(u.created_at))}</td>
+        <td><div class="admin-users__actions">
+          <button class="admin-users__action" data-view="${esc(u.id)}">Xem</button>
+          ${canEdit ? `<button class="admin-users__action" data-edit="${esc(u.id)}">Sửa</button>` : ''}
           ${toggle}${del}
         </div></td>
       </tr>`;
@@ -347,6 +380,7 @@
   tbody.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.retryUsers !== undefined) return load();
     if (b.dataset.view) return showDetail(b.dataset.view);
     if (b.dataset.edit) return openForm(JSON.parse(b.closest('tr').dataset.user));
     if (b.dataset.lock) return openLock(b.dataset.lock, b.dataset.name, b);

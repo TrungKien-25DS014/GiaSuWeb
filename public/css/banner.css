@@ -1,5 +1,5 @@
 /**
- * Banner trang (do Admin quản lý) — partials/page-banner.blade.php, trang /tutors, /student/courses và /admin/banners.
+ * Banner trang (do Admin quản lý) — partials/page-banner.blade.php, trang /tutors, /student/courses và /admin/config.
  * Ảnh luôn phủ kín khung (object-fit: cover, căn giữa) nên KHÔNG bị kéo giãn/méo với mọi tỉ lệ; chiều cao khung
  * co theo màn hình để không chiếm quá nhiều chỗ trước danh sách.
  */
@@ -27,7 +27,7 @@
   .pb { height: clamp(120px, 34vw, 170px); border-radius: var(--radius-lg); margin-top: var(--space-4); }
 }
 
-/* ---------- Trang quản trị /admin/banners ---------- */
+/* ---------- Khu quản trị Cấu hình & Banner ---------- */
 .ab-list { display: grid; gap: var(--space-6); }
 .ab-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .ab-card__title { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }

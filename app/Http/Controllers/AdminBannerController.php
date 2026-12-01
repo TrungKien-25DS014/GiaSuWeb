@@ -20,9 +20,7 @@ class AdminBannerController extends Controller
 
     public function index()
     {
-        $banners = SiteBanner::with('updater:id,full_name')->orderBy('sort_order')->orderBy('id')->get()->groupBy('slot');
-
-        return view('admin.banners', ['slots' => SiteBanner::SLOTS, 'banners' => $banners, 'maxKb' => self::MAX_KB]);
+        return redirect()->to(route('admin.config').'#banners');
     }
 
     private function imageRules(bool $required): array
@@ -68,10 +66,10 @@ class AdminBannerController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Không thể lưu banner. Vui lòng thử lại.');
+            return $this->redirectToBannerSection('error', 'Không thể lưu banner. Vui lòng thử lại.');
         }
 
-        return back()->with('success', 'Đã cập nhật banner "'.SiteBanner::SLOTS[$slot]['label'].'".');
+        return $this->redirectToBannerSection('success', 'Đã cập nhật banner "'.SiteBanner::SLOTS[$slot]['label'].'".');
     }
 
     public function destroy(BannerService $service, string $slot)
@@ -80,7 +78,7 @@ class AdminBannerController extends Controller
 
         $service->remove($slot);
 
-        return back()->with('success', 'Đã gỡ banner "'.SiteBanner::SLOTS[$slot]['label'].'". Trang sẽ dùng nền mặc định.');
+        return $this->redirectToBannerSection('success', 'Đã gỡ banner "'.SiteBanner::SLOTS[$slot]['label'].'". Trang sẽ dùng nền mặc định.');
     }
 
     // ------------------------------------------------------------------ Slot nhiều banner (home)
@@ -98,14 +96,14 @@ class AdminBannerController extends Controller
                 'is_active' => $request->boolean('is_active', true),
             ]);
         } catch (InvalidArgumentException $e) {
-            return back()->with('error', $e->getMessage());
+            return $this->redirectToBannerSection('error', $e->getMessage());
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Không thể lưu banner. Vui lòng thử lại.');
+            return $this->redirectToBannerSection('error', 'Không thể lưu banner. Vui lòng thử lại.');
         }
 
-        return back()->with('success', 'Đã thêm banner trang chủ.');
+        return $this->redirectToBannerSection('success', 'Đã thêm banner trang chủ.');
     }
 
     public function updateItem(Request $request, BannerService $service, SiteBanner $banner)
@@ -123,10 +121,10 @@ class AdminBannerController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Không thể lưu banner. Vui lòng thử lại.');
+            return $this->redirectToBannerSection('error', 'Không thể lưu banner. Vui lòng thử lại.');
         }
 
-        return back()->with('success', 'Đã cập nhật banner.');
+        return $this->redirectToBannerSection('success', 'Đã cập nhật banner.');
     }
 
     public function toggle(Request $request, BannerService $service, SiteBanner $banner)
@@ -134,7 +132,7 @@ class AdminBannerController extends Controller
         abort_unless(SiteBanner::isMultiple($banner->slot), 404);
         $b = $service->toggle($banner, $request->user());
 
-        return back()->with('success', $b->is_active ? 'Đã bật hiển thị banner.' : 'Đã tắt hiển thị banner.');
+        return $this->redirectToBannerSection('success', $b->is_active ? 'Đã bật hiển thị banner.' : 'Đã tắt hiển thị banner.');
     }
 
     public function move(Request $request, BannerService $service, SiteBanner $banner)
@@ -143,7 +141,7 @@ class AdminBannerController extends Controller
         $data = $request->validate(['direction' => 'required|in:up,down']);
         $service->move($banner, $data['direction']);
 
-        return back()->with('success', 'Đã đổi thứ tự banner.');
+        return $this->redirectToBannerSection('success', 'Đã đổi thứ tự banner.');
     }
 
     public function destroyItem(BannerService $service, SiteBanner $banner)
@@ -151,6 +149,11 @@ class AdminBannerController extends Controller
         abort_unless(SiteBanner::isMultiple($banner->slot), 404);
         $service->removeItem($banner);
 
-        return back()->with('success', 'Đã xóa banner.');
+        return $this->redirectToBannerSection('success', 'Đã xóa banner.');
+    }
+
+    private function redirectToBannerSection(string $flashType, string $message)
+    {
+        return redirect()->to(route('admin.config').'#banners')->with($flashType, $message);
     }
 }

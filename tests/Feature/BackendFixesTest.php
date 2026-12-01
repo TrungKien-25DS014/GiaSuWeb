@@ -32,7 +32,10 @@ class BackendFixesTest extends TestCase
     {
         Storage::fake('public');
 
-        $this->actingAs($this->admin)->get('/admin/banners')->assertOk()->assertSee('Quản lý banner');
+        $this->actingAs($this->admin)->get('/admin/banners')
+            ->assertRedirect(route('admin.config').'#banners');
+        $this->actingAs($this->admin)->get('/admin/config')
+            ->assertOk()->assertSee('id="banners"', false)->assertSee('Quản lý banner');
 
         $file = UploadedFile::fake()->image('b.jpg', 1200, 400);
         $this->actingAs($this->admin)->post('/admin/banners/tutor_list', ['image' => $file])->assertSessionHasNoErrors();
@@ -329,27 +332,6 @@ class BackendFixesTest extends TestCase
     }
 
     // ------------------------------------------------------------ BUG-10: không N+1 khi tính khóa gia sư
-
-    public function test_monthly_suspension_uses_one_grouped_query_and_suspends_low_rated_only(): void
-    {
-        $month = now()->subMonth()->format('Y-m');
-        $low = $this->makeTeacher();
-        $ok = $this->makeTeacher();
-        foreach ([[$low, 1], [$ok, 5]] as [$teacher, $stars]) {
-            $e = $this->enrollActive($this->makeStudent(), $this->makeCourse($teacher));
-            \App\Models\TeacherRating::create(['teacher_id' => $teacher->teacherProfile->id, 'enrollment_id' => $e->id, 'stars' => $stars, 'month_key' => $month]);
-        }
-
-        \DB::enableQueryLog();
-        $n = app(\App\Services\RatingService::class)->calculateSuspensionsForMonth($month);
-        $avgQueries = collect(\DB::getQueryLog())->filter(fn ($q) => str_contains(strtolower($q['query']), 'avg('))->count();
-        \DB::disableQueryLog();
-
-        $this->assertSame(1, $n);
-        $this->assertSame(1, $avgQueries, 'Chỉ 1 câu AVG GROUP BY cho mọi gia sư');
-        $this->assertSame('suspended', $low->fresh()->status);
-        $this->assertSame('active', $ok->fresh()->status);
-    }
 
     // ------------------------------------------------------------ BUG-11: OCR sau response
 

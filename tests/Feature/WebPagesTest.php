@@ -118,6 +118,26 @@ class WebPagesTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_web_login_never_uses_remember_and_logout_revokes_tokens(): void
+    {
+        $this->assertTrue((bool) config('session.expire_on_close'));
+
+        $student = $this->makeStudent(['email' => 'close-session@example.com']);
+        $student->createToken('old-api-token');
+
+        $this->post('/login', [
+            'email' => 'close-session@example.com',
+            'password' => 'Password@123',
+        ])->assertRedirect(route('student.dashboard'));
+
+        $this->assertAuthenticated();
+        $this->assertSame(0, $student->fresh()->tokens()->count());
+
+        $response = $this->post('/logout')->assertRedirect(route('home'));
+        $response->assertHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $this->assertGuest();
+    }
+
     public function test_logged_in_user_is_redirected_away_from_login_page(): void
     {
         $t = $this->makeTeacher();
@@ -171,7 +191,7 @@ class WebPagesTest extends TestCase
         $this->actingAs($teacher)->get('/teacher')->assertOk()->assertSee('js/teacher-home.js', false);
         $this->actingAs($teacher)->get('/teacher/courses')->assertOk();
         foreach (['/admin', '/admin/users', '/admin/approvals', '/admin/monitor', '/admin/config'] as $u) {
-            $this->actingAs($this->admin)->get($u)->assertOk()->assertSee('Cấu hình tham số');
+            $this->actingAs($this->admin)->get($u)->assertOk()->assertSee('Cấu hình & Banner');
         }
     }
 

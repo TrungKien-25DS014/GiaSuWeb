@@ -123,7 +123,14 @@ class AdminUsersAndStatsTest extends TestCase
 
     public function test_users_page_renders_for_admin_and_old_teachers_url_redirects(): void
     {
-        $this->actingAs($this->admin)->get('/admin/users')->assertOk()->assertSee('Quản lý người dùng')->assertSee('id="user-stats"', false);
+        $this->actingAs($this->admin)->get('/admin/users')->assertOk()
+            ->assertSee('Quản lý người dùng')
+            ->assertSee('id="user-stats"', false)
+            ->assertSee('id="user-form"', false)
+            ->assertSee('id="users-tbody"', false)
+            ->assertSee('id="lock-modal"', false)
+            ->assertSee('id="detail-modal-user"', false)
+            ->assertSee('admin-users.css');
         $this->actingAs($this->admin)->get('/admin/teachers')->assertRedirect(route('admin.users', ['role' => 'teacher']));
     }
 }

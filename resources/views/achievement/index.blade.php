@@ -18,7 +18,7 @@
   $boards = [
     'teacher' => [
       'label' => 'Gia sư',
-      'hint' => 'Đang xem bảng xếp hạng gia sư — theo điểm đánh giá trung bình tháng.',
+      'hint' => 'Đang xem bảng xếp hạng gia sư — theo tổng số sao tích lũy.',
       'podium' => $teacherPodium,
       'list' => $teacherList,
       'empty' => 'Chưa có gia sư nào đủ điều kiện xếp hạng.',
@@ -35,8 +35,8 @@
   $chev = '<svg class="ach-row__chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
   $scoreText = function (string $key, $item): string {
     if ($key === 'teacher') {
-      $r = (float) ($item->rating_avg_month ?? 0);
-      return $r > 0 ? number_format($r, 1).' ★' : 'Chưa có đánh giá';
+      $r = (int) ($item->rating_total ?? 0);
+      return $r > 0 ? $r.' sao ★' : 'Chưa có đánh giá';
     }
     return $item->achievements_count.' thành tích';
   };
@@ -44,7 +44,6 @@
     ? ['name' => $item->user?->full_name, 'avatar' => $item->user?->avatar_url, 'sub' => $item->subjects]
     : ['name' => $item->full_name, 'avatar' => $item->avatar_url, 'sub' => null];
 @endphp
-
 <div class="ui2-page ca-page">
   {{-- ============ HERO + BỘ LỌC + TOP 3: chung 1 "sân khấu" nền, bộ lọc trong suốt ============ --}}
   <div class="ach-stage">

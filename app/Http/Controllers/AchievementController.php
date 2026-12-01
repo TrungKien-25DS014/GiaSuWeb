@@ -15,6 +15,21 @@ class AchievementController extends Controller
     public function index(Request $request, PublicContentService $content)
     {
         $user = $request->user();
+        $isAdminPage = $request->routeIs('admin.achievements');
+        $activeTab = $request->query('tab') === 'student' ? 'student' : 'teacher';
+
+        if ($isAdminPage) {
+            $leaderboard = $activeTab === 'student'
+                ? $content->adminStudentAchievementRanking(20)
+                : $content->adminTeacherRanking(20);
+
+            return view('admin.achievements', [
+                'activeTab' => $activeTab,
+                'leaderboard' => $leaderboard,
+                'scoreField' => $activeTab === 'student' ? 'achievements_count' : 'rating_total',
+                'stats' => $content->adminAchievementStats(),
+            ]);
+        }
 
         // Top 3 (podium) + tối đa 17 người tiếp theo (hạng 4 – 20) = tối đa 20 người mỗi bảng.
         [$studentPodium, $studentList] = $this->splitPodium(
@@ -24,13 +39,13 @@ class AchievementController extends Controller
 
         [$teacherPodium, $teacherList] = $this->splitPodium(
             $content->teacherRanking(self::BOARD_SIZE),
-            'rating_avg_month'
+            'rating_total'
         );
 
         return view('achievement.index', [
             'role' => $user?->role,
             'user' => $user,
-            'activeTab' => $request->query('tab') === 'student' ? 'student' : 'teacher',
+            'activeTab' => $activeTab,
             'studentPodium' => $studentPodium,
             'studentList' => $studentList,
             'teacherPodium' => $teacherPodium,

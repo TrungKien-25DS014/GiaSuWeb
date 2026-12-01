@@ -24,7 +24,6 @@ Schedule::command('schedule:expire-stale-enrollments')->everyFiveMinutes()->with
 Schedule::command('schedule:lift-suspensions')->hourly()->withoutOverlapping(60)->onOneServer();
 
 // Tính rating trung bình tháng & khóa tài khoản – 00:05 ngày đầu mỗi tháng
-Schedule::command('schedule:calc-monthly-suspensions')->monthlyOn(1, '00:05')->withoutOverlapping(120)->onOneServer();
 
 // Dọn personal access token (Sanctum) đã hết hạn
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

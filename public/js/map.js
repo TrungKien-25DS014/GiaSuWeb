@@ -138,8 +138,7 @@
                   <h3 class="tutor-card__name">${GsUi.escapeHtml(tUser.full_name || '')}</h3>
                   <p class="tutor-card__subject">${GsUi.escapeHtml(teacher.subjects || '')}${teacher.is_live ? ' · Đang livestream' : teacher.is_online ? ' · Đang online' : ''}</p>
                   <div class="rating mt-2">
-                    ${GsUi.starsHtml(teacher.rating_avg_month)}
-                    <span class="rating__count">${teacher.rating_avg_month ? teacher.rating_avg_month.toFixed(1) : '0'} (${teacher.rating_count || 0} đánh giá)</span>
+                    <span class="rating__count">★ ${teacher.rating_total || 0} sao (${teacher.rating_count || 0} đánh giá)</span>
                   </div>
                 </div>
               </div>

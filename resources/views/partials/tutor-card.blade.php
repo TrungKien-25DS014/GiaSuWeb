@@ -3,7 +3,7 @@
   $tUser = $teacher?->user;
   $isOnline = in_array($teacher?->id, $onlineTeacherIds ?? [], true);
   $isLive = in_array($teacher?->id, $liveTeacherIds ?? [], true);
-  $rating = (float) ($teacher?->rating_avg_month ?? 0);
+  $rating = (int) ($teacher?->rating_total ?? 0);
 @endphp
 <article class="card tutor-card">
   <div class="card__body">
@@ -17,7 +17,7 @@
     <div class="tutor-card__meta">
       <span class="rating" aria-label="{{ $rating }} trên 5 sao">
         @for($i = 1; $i <= 5; $i++)<span class="rating__star{{ $i <= round($rating) ? ' rating__star--filled' : '' }}">★</span>@endfor
-        <span class="rating__count">{{ $rating > 0 ? number_format($rating, 1) : 'Chưa có đánh giá' }}</span>
+        <span class="rating__count">{{ $rating > 0 ? $rating.' sao' : 'Chưa có đánh giá' }}</span>
       </span>
       @if($isLive)
         <span class="badge badge--info"><span class="status-dot status-dot--live" aria-hidden="true"></span>Đang livestream</span>

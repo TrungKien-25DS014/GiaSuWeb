@@ -20,7 +20,7 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user && $user->status !== 'active') {
-            // Nội dung đúng với nguyên nhân: khóa admin (thời hạn + lý do / vĩnh viễn), khóa rating hay cấm.
+            // Nội dung đúng với nguyên nhân: khóa admin (thời hạn + lý do / vĩnh viễn) hoặc cấm.
             $message = app(UserSuspensionService::class)->noticeFor($user);
 
             if ($request->is('api/*') || $request->expectsJson()) {

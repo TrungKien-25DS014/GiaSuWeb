@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CourseSession;
 use App\Models\Enrollment;
+use App\Models\TeacherRating;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -85,7 +86,7 @@ class StudentScheduleService
             ->whereIn('course_id', $enrollments->keys()->all())
             ->where('scheduled_at', '>=', $from)
             ->where('scheduled_at', '<', $to)
-            ->with(['course:id,teacher_id,subject', 'course.teacher:id,user_id', 'course.teacher.user:id,full_name', 'liveSession'])
+            ->with(['course:id,teacher_id,subject', 'course.teacher:id,user_id,rating_total', 'course.teacher.user:id,full_name', 'liveSession'])
             ->orderBy('scheduled_at')
             ->orderBy('session_no')
             ->get();
@@ -110,7 +111,7 @@ class StudentScheduleService
             ->whereIn('course_id', $activeIds)
             ->where('status', 'scheduled')
             ->where('scheduled_at', '>=', now()->subMinutes($window))
-            ->with(['course:id,teacher_id,subject', 'course.teacher:id,user_id', 'course.teacher.user:id,full_name', 'liveSession'])
+            ->with(['course:id,teacher_id,subject', 'course.teacher:id,user_id,rating_total', 'course.teacher.user:id,full_name', 'liveSession'])
             ->orderBy('scheduled_at')
             ->limit(10)
             ->get()
@@ -127,6 +128,9 @@ class StudentScheduleService
         $status = $s->displayStatus();
         $start = $s->scheduled_at->copy()->timezone(config('app.timezone'));
         $end = $s->endsAt($this->planned())->timezone(config('app.timezone'));
+        $existingRating = $enrollment
+            ? TeacherRating::where('enrollment_id', $enrollment->id)->where('course_session_id', $s->id)->first(['stars'])
+            : null;
 
         return [
             'id' => $s->id,
@@ -134,6 +138,7 @@ class StudentScheduleService
             'course_id' => $s->course_id,
             'subject' => $s->course?->subject,
             'teacher_name' => $s->course?->teacher?->user?->full_name,
+            'teacher_rating_total' => (int) ($s->course?->teacher?->rating_total ?? 0),
             'session_no' => $s->session_no,
             'title' => $s->title,
             'start' => $start->toIso8601String(),
@@ -147,6 +152,11 @@ class StudentScheduleService
             'status_label' => CourseSession::displayStatusLabel($status),
             'pending' => $enrollment?->status === 'pending_confirmation',
             'has_recording' => $s->hasRecording(),
+            'rated_stars' => $existingRating ? (int) $existingRating->stars : null,
+            'can_rate' => $status === 'completed'
+                && $enrollment !== null
+                && $enrollment->status === 'active'
+                && $existingRating === null,
             'conflict' => false,
             'course_url' => $enrollment ? route('student.courses.show', $enrollment->id) : null,
         ];

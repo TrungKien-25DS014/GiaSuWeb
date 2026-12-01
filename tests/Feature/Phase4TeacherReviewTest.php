@@ -161,6 +161,10 @@ class Phase4TeacherReviewTest extends TestCase
         $html = $this->actingAs($this->admin)->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('todo-grid', $html);
         $this->assertStringContainsString('js/admin-home.js', $html);
+        $this->assertStringContainsString('css/admin-home.css', $html);
+        foreach (['pending-grid', 'summary-grid', 'user-chart', 'subject-chart', 'review-list', 'activity-list', 'featured-teachers', 'performance-list'] as $id) {
+            $this->assertStringContainsString('id="'.$id.'"', $html);
+        }
 
         $js = file_get_contents(public_path('js/admin-home.js'));
         $this->assertStringContainsString('data-retry', $js);        // nút Thử lại khi lỗi
@@ -173,6 +177,14 @@ class Phase4TeacherReviewTest extends TestCase
         $html = $this->actingAs($this->admin)->get('/admin/approvals')->assertOk()->getContent();
         $this->assertStringContainsString('id="tr-modal"', $html);
         $this->assertStringContainsString('id="tr-reject-reason"', $html);
+        $this->assertStringContainsString('id="approval-tabs"', $html);
+        $this->assertStringContainsString('id="approval-list"', $html);
+        $this->assertStringContainsString('id="total-pending"', $html);
+        $this->assertStringContainsString('admin-approvals.css', $html);
+        foreach (['teachers', 'posts', 'courses', 'achievements'] as $tab) {
+            $this->assertStringContainsString('data-tab="'.$tab.'"', $html);
+            $this->assertStringContainsString('data-count="'.$tab.'"', $html);
+        }
         $this->assertStringContainsString('js/admin-teacher-review.js', $html);
         $this->assertStringNotContainsString('window.prompt', file_get_contents(public_path('js/admin-approvals.js')));
         $this->assertStringNotContainsString('prompt(', file_get_contents(public_path('js/admin-teacher-review.js')));

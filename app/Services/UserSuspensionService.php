@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\TeacherSuspension;
 use App\Models\User;
 use App\Models\UserSuspension;
 use Carbon\CarbonInterface;
@@ -11,12 +10,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Khóa / mở khóa tài khoản do ADMIN (Phần 4 / R3).
  *
- * Quy tắc hai loại khóa (rating tự động ở teacher_suspensions, admin ở user_suspensions) — tài khoản được mở lại CHỈ KHI
- * cả hai đều hết hiệu lực:
- *  - Khóa admin hết hạn mà gia sư vẫn còn một đợt khóa rating chưa hết hạn => chỉ đóng đợt admin, giữ nguyên "suspended".
- *  - Khóa rating hết hạn mà vẫn còn khóa admin (có thời hạn chưa tới, hoặc vĩnh viễn) => RatingService không mở (xem liftExpiredSuspensions).
+ * Quy tắc khóa tài khoản chỉ do ADMIN (không còn khóa tự động do điểm sao):
  *  - Khóa vĩnh viễn (users.status = 'banned', suspended_until = null) không bao giờ tự mở.
- *  - Admin bấm "Mở khóa" thủ công: đóng mọi đợt khóa (admin lẫn rating) và đặt active — giữ hành vi cũ.
+ *  - Admin bấm "Mở khóa" thủ công: đóng đợt khóa admin và đặt active.
  */
 class UserSuspensionService
 {
@@ -64,11 +60,6 @@ class UserSuspensionService
             $u = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             UserSuspension::where('user_id', $u->id)->whereNull('lifted_at')->update(['lifted_at' => now(), 'lifted_by' => $admin?->id]);
-            $profile = $u->teacherProfile;
-            if ($profile) {
-                TeacherSuspension::where('teacher_id', $profile->id)->whereNull('lifted_at')->update(['lifted_at' => now()]);
-            }
-
             if ($u->status === 'active') {
                 return false;
             }
@@ -104,7 +95,7 @@ class UserSuspensionService
                     if (! $user || $user->status !== 'suspended') {
                         return null; // vĩnh viễn (banned) không tự mở; đã active thì thôi
                     }
-                    if (UserSuspension::where('user_id', $user->id)->effective()->exists() || $this->hasEffectiveRatingLock($user)) {
+                    if (UserSuspension::where('user_id', $user->id)->effective()->exists()) {
                         return null; // còn một đợt khóa khác còn hiệu lực => giữ nguyên
                     }
                     $user->update(['status' => 'active']);
@@ -121,15 +112,6 @@ class UserSuspensionService
         return $count;
     }
 
-    /** Gia sư còn một đợt khóa theo rating chưa hết hạn? */
-    public function hasEffectiveRatingLock(User $user): bool
-    {
-        $profile = $user->teacherProfile;
-
-        return $profile
-            && TeacherSuspension::where('teacher_id', $profile->id)->whereNull('lifted_at')->where('suspended_until', '>', now())->exists();
-    }
-
     /** Câu hiển thị cho người bị khóa khi đăng nhập / dùng phiên cũ — đúng với NGUYÊN NHÂN khóa. */
     public function noticeFor(User $user): string
     {
@@ -142,14 +124,7 @@ class UserSuspensionService
             return 'Tài khoản đã bị cấm';
         }
 
-        // Khóa tự động theo rating (giữ nội dung cũ, thêm thời hạn nếu có)
-        $profile = $user->teacherProfile;
-        $rating = $profile
-            ? TeacherSuspension::where('teacher_id', $profile->id)->whereNull('lifted_at')->where('suspended_until', '>', now())->latest('suspended_until')->first()
-            : null;
-        $base = 'Tài khoản đang bị tạm khóa do đánh giá thấp/nghỉ ngang';
-
-        return $rating ? $base.' (đến '.$this->formatTime($rating->suspended_until).')' : $base;
+        return 'Tài khoản đang bị tạm khóa';
     }
 
     public function formatTime(CarbonInterface $t): string

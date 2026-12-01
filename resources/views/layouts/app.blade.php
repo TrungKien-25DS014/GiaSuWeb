@@ -56,6 +56,8 @@
         'teacherCoursesIndex' => $gsRole === 'teacher' ? route('teacher.courses.index') : null,
         'adminApprovals' => $gsRole === 'admin' ? route('admin.approvals') : null,
         'adminMonitor' => $gsRole === 'admin' ? route('admin.monitor') : null,
+        'community' => route('community'),
+        'achievements' => route('achievements'),
         'studentDashboard' => $gsRole === 'student' ? route('student.dashboard') : null,
         'studentCourses' => $gsRole === 'student' ? route('student.courses') : null,
       ],

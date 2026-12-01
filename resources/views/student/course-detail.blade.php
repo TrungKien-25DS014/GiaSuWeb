@@ -43,7 +43,6 @@
           Video chỉ xem trực tuyến, không hỗ trợ tải xuống. Liên kết có hiệu lực 30 phút, hết hạn thì tải lại trang.
         </p>
 
-        <div id="rating-block"></div>
       </section>
 
       <aside class="student-course-detail__side">

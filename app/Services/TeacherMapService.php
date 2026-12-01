@@ -45,7 +45,7 @@ class TeacherMapService
             ])
             ->when(! $includeOffline, fn ($q) => $q->where('is_online', true)->where('updated_at', '>=', $staleBefore))
             ->whereHas('teacher', fn ($q) => $q->where('review_status', 'approved')
-                ->when($has('min_rating'), fn ($t) => $t->where('rating_avg_month', '>=', (float) $filters['min_rating']))
+                ->when($has('min_rating'), fn ($t) => $t->where('rating_total', '>=', (float) $filters['min_rating']))
                 ->whereHas('user', fn ($u) => $u->where('status', 'active')));
 
         if ($has('subject')) {

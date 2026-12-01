@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\SiteBanner;
+use App\Models\Post;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -14,7 +15,8 @@ class AdminMenuAndBannerTest extends TestCase
     {
         foreach (['/achievements', '/community'] as $url) {
             $this->actingAs($this->admin)->get($url)->assertOk()->assertSee('admin-bar', false)
-                ->assertSee(route('admin.users'), false)->assertSee(route('admin.banners'), false)->assertSee('aria-current="page"', false);
+                ->assertSee(route('admin.users'), false)->assertSee(route('admin.config'), false)->assertSee('aria-current="page"', false)
+                ->assertDontSee('href="'.route('admin.banners').'"', false);
             $this->asGuest();
 
             foreach ([$this->makeStudent(), $this->makeTeacher(), null] as $who) {
@@ -27,6 +29,116 @@ class AdminMenuAndBannerTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/users')->assertSee('sidebar-nav__link--active', false);
     }
 
+    public function test_admin_dashboard_pages_render_with_admin_navigation_and_existing_data(): void
+    {
+        $pages = [
+            'admin.achievements' => ['admin-achievements__shell', 'Yêu cầu chờ duyệt'],
+            'admin.community' => ['admin-community__shell', 'Bài chờ duyệt'],
+            'admin.config' => ['admin-config-banner__shell', 'Cấu hình & Banner'],
+        ];
+
+        foreach ($pages as $route => [$shell, $navigationText]) {
+            $response = $this->actingAs($this->admin)->get(route($route))->assertOk();
+            $response->assertSee($shell, false)
+                ->assertSee($navigationText)
+                ->assertSee(route($route), false)
+                ->assertSee('sidebar-nav__link--active', false)
+                ->assertDontSee('admin-bar', false);
+        }
+
+        $this->actingAs($this->admin)->get(route('admin.community'))
+            ->assertSee('admin-community__stats', false)
+            ->assertSee('id="cm-composer"', false)
+            ->assertSee('css/admin-community.css', false)
+            ->assertSee(route('admin.approvals', ['tab' => 'posts']), false);
+        $this->actingAs($this->admin)->get(route('admin.achievements'))
+            ->assertSee('admin-achievements__summary', false)
+            ->assertSee(route('admin.achievements', ['tab' => 'teacher']), false);
+        $this->actingAs($this->admin)->get(route('admin.config'))
+            ->assertSee('id="system-parameters"', false)
+            ->assertSee('id="banners"', false)
+            ->assertSee('href="#system-parameters"', false)
+            ->assertSee('href="#banners"', false)
+            ->assertSee('Tham số hệ thống')
+            ->assertSee('Trang danh sách gia sư')
+            ->assertSee('Trang Khóa học của tôi')
+            ->assertSee('Trang chủ')
+            ->assertSee('Ảnh lộ trình trang chủ')
+            ->assertSee('Thêm banner mới')
+            ->assertSee('js/admin-config.js', false)
+            ->assertSee('js/admin-banners.js', false)
+            ->assertDontSee('href="'.route('admin.banners').'"', false);
+        $this->actingAs($this->admin)->get(route('admin.banners'))
+            ->assertRedirect(route('admin.config').'#banners');
+    }
+
+    public function test_admin_community_shows_real_approved_posts_and_preserves_admin_return_location(): void
+    {
+        $author = $this->makeStudent();
+        $approved = Post::create([
+            'author_id' => $author->id,
+            'content' => 'Bài cộng đồng đã duyệt thật',
+            'status' => 'approved',
+        ]);
+        Post::create([
+            'author_id' => $author->id,
+            'content' => 'Nội dung đang chờ không được đưa vào bảng tin',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.community'))
+            ->assertOk()
+            ->assertSee('Bài cộng đồng đã duyệt thật')
+            ->assertDontSee('Nội dung đang chờ không được đưa vào bảng tin');
+
+        $this->post(route('community.store'), [
+            'content' => 'Bài mới do quản trị viên chia sẻ',
+            'origin' => 'admin',
+            'q' => 'toán',
+            'role' => 'teacher',
+            'sort' => 'likes',
+        ])->assertRedirect(route('admin.community', [
+            'q' => 'toán',
+            'role' => 'teacher',
+            'sort' => 'likes',
+        ]))->assertSessionHas('success');
+
+        $this->assertDatabaseHas('posts', [
+            'author_id' => $this->admin->id,
+            'content' => 'Bài mới do quản trị viên chia sẻ',
+            'status' => 'pending',
+        ]);
+
+        $this->post(route('community.like', $approved), [
+            'origin' => 'admin',
+            'role' => 'teacher',
+            'sort' => 'likes',
+        ])->assertRedirect(route('admin.community', [
+            'role' => 'teacher',
+            'sort' => 'likes',
+        ]).'#post-'.$approved->id);
+
+        $this->post(route('community.comment', $approved), [
+            'content' => 'Bình luận từ trang quản trị',
+            'origin' => 'admin',
+            'q' => '0',
+        ])->assertRedirect(route('admin.community', ['q' => '0']).'#post-'.$approved->id);
+        $this->assertDatabaseHas('comments', [
+            'post_id' => $approved->id,
+            'author_id' => $this->admin->id,
+            'content' => 'Bình luận từ trang quản trị',
+        ]);
+    }
+
+    public function test_admin_dashboard_pages_are_not_available_to_other_roles_or_guests(): void
+    {
+        foreach (['admin.achievements', 'admin.community', 'admin.config', 'admin.banners'] as $route) {
+            $this->get(route($route))->assertRedirect(route('login'));
+            $this->actingAs($this->makeStudent())->get(route($route))->assertRedirect();
+            $this->asGuest();
+        }
+    }
+
     public function test_home_banner_crud_and_hidden_homepage_display(): void
     {
         Storage::fake('public');
@@ -35,7 +147,10 @@ class AdminMenuAndBannerTest extends TestCase
         // Chưa có banner: trang chủ vẫn chạy, không in khối banner
         $this->get('/')->assertOk()->assertDontSee('id="home-banners"', false);
 
-        $this->actingAs($this->admin)->get('/admin/banners')->assertOk()->assertSee('Trang chủ');
+        $this->actingAs($this->admin)->get('/admin/config')
+            ->assertOk()->assertSee('id="banners"', false)->assertSee('Trang chủ');
+        $this->actingAs($this->admin)->get('/admin/banners')
+            ->assertRedirect(route('admin.config').'#banners');
         $this->actingAs($this->admin)->post('/admin/banners/home/items', ['image' => $img('a.jpg'), 'title' => 'Banner A', 'link_url' => 'https://example.com/a', 'is_active' => 1])->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post('/admin/banners/home/items', ['image' => $img('b.png'), 'title' => 'Banner B', 'is_active' => 1])->assertSessionHasNoErrors();
         $this->assertSame(2, SiteBanner::where('slot', 'home')->count());

@@ -69,7 +69,7 @@
 
 <section aria-labelledby="terms-7"><h2 id="terms-7" tabindex="-1">7. Đánh giá, nghỉ ngang và khóa tài khoản gia sư</h2>
   <ul>
-    <li><strong>Đánh giá sao:</strong> học sinh chấm từ 1 đến 5 sao; mỗi học sinh chấm một lần cho mỗi khóa học trong mỗi tháng (chấm lại trong tháng sẽ cập nhật điểm cũ).</li>
+    <li><strong>Đánh giá sao:</strong> học sinh chấm từ 1 đến 5 sao sau mỗi buổi học đã kết thúc. Mỗi học sinh chỉ chấm một lần cho mỗi buổi; điểm sao được cộng dồn vào tổng sao của gia sư và không tự reset theo tháng.</li>
     <li><strong>Buổi học hợp lệ:</strong> một buổi live được tính hợp lệ khi kéo dài tối thiểu {{ $minSession }} phút.</li>
     <li><strong>Nghỉ ngang:</strong> nếu số buổi bị bỏ lỡ của một khóa vượt {{ $abandon }} buổi, khóa được xem là nghỉ ngang: khóa bị đóng, các buổi chưa dạy bị hủy và học sinh được tiếp tục xem tài liệu thêm {{ $grace }} tháng.</li>
     <li><strong>Khóa tài khoản gia sư:</strong> cuối mỗi tháng, nếu điểm sao trung bình của gia sư nằm từ 1 đến 2 sao, tài khoản bị tạm khóa từ {{ $susMin }} đến {{ $susMax }} ngày (điểm càng thấp thời gian khóa càng dài). Hết thời hạn, tài khoản được mở khóa tự động.</li>

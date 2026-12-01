@@ -9,7 +9,7 @@ class TeacherRating extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['teacher_id', 'enrollment_id', 'stars', 'comment', 'month_key'];
+    protected $fillable = ['teacher_id', 'enrollment_id', 'course_session_id', 'stars', 'comment', 'month_key'];
 
     protected $casts = ['stars' => 'integer'];
 

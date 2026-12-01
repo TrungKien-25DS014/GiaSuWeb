@@ -248,7 +248,7 @@
             @php
               $tUser = $course->teacher?->user;
               $tone = $subjectTheme[$course->subject] ?? $themeCycle[$i % 3];
-              $rating = (float) ($course->teacher?->rating_avg_month ?? 0);
+              $rating = (int) ($course->teacher?->rating_total ?? 0);
               $seatsLeft = $course->max_students === null ? null : max(0, $course->max_students - $course->seats_taken);
               $detailUrl = route('student.dashboard', ['teacher_id' => $course->teacher_id]).'#teacher-map';
             @endphp

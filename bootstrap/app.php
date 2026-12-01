@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\NoStoreAuthenticatedPages;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\TrackPresence;
 use Illuminate\Auth\AuthenticationException;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(NoStoreAuthenticatedPages::class);
         // Alias dùng trong routes: ->middleware('role:teacher'), ->middleware('active')
         $middleware->alias([
             'role' => RoleMiddleware::class,

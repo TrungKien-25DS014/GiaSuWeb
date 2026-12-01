@@ -126,16 +126,16 @@ class PublicContentService
                 ->whereHas('user', fn ($u) => $u->where('full_name', 'like', $like($q)))
                 ->orWhere(fn ($s) => $matchSubject($s, $q))))
             ->when($subject !== '', fn ($b) => $matchSubject($b, $subject))
-            // rating_avg_month mặc định 5 kể cả khi chưa có đánh giá -> chỉ tính khi thực sự có lượt đánh giá
-            ->when($minRating, fn ($b) => $b->whereHas('ratings')->where('rating_avg_month', '>=', $minRating))
+            // Chỉ gia sư đã có lượt đánh giá mới tham gia bộ lọc tổng sao.
+            ->when($minRating, fn ($b) => $b->whereHas('ratings')->where('rating_total', '>=', $minRating))
             ->when($minExp, fn ($b) => $b->where('experience_years', '>=', $minExp));
 
         match ($sort) {
             'newest' => $query->orderByDesc('teacher_profiles.created_at'),
-            'experience' => $query->orderByDesc('experience_years')->orderByDesc('rating_avg_month'),
+            'experience' => $query->orderByDesc('experience_years')->orderByDesc('rating_total'),
             default => $query
                 ->orderByRaw('exists (select 1 from teacher_ratings tr where tr.teacher_id = teacher_profiles.id) desc')
-                ->orderByDesc('rating_avg_month')
+                ->orderByDesc('rating_total')
                 ->orderByDesc('experience_years'),
         };
 
@@ -157,11 +157,11 @@ class PublicContentService
                 ->whereHas('user', fn ($u) => $u->where('status', 'active')));
     }
 
-    /** Khóa học nổi bật: sắp theo điểm sao trung bình tháng của gia sư. */
+    /** Khóa học nổi bật: sắp theo tổng sao tích lũy của gia sư. */
     public function featuredCourses(int $limit = 3): Collection
     {
         return $this->publishedCoursesQuery()
-            ->orderByDesc(DB::table('teacher_profiles')->select('rating_avg_month')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
+            ->orderByDesc(DB::table('teacher_profiles')->select('rating_total')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
             ->latest()
             ->limit($limit)
             ->get();
@@ -169,7 +169,7 @@ class PublicContentService
 
     /**
      * Khóa học gợi ý cho học sinh: khóa published (cùng quy tắc công khai với publishedCoursesQuery) trừ các khóa
-     * học sinh đã đăng ký còn hiệu lực. Sắp xếp giống featuredCourses (điểm sao TB tháng của gia sư, rồi khóa mới nhất).
+     * học sinh đã đăng ký còn hiệu lực. Sắp xếp giống featuredCourses (tổng sao tích lũy của gia sư, rồi khóa mới nhất).
      *
      * @param  array<int,string>  $excludeCourseIds
      */
@@ -177,20 +177,20 @@ class PublicContentService
     {
         return $this->publishedCoursesQuery()
             ->when($excludeCourseIds !== [], fn ($q) => $q->whereNotIn('courses.id', $excludeCourseIds))
-            ->orderByDesc(DB::table('teacher_profiles')->select('rating_avg_month')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
+            ->orderByDesc(DB::table('teacher_profiles')->select('rating_total')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
             ->latest('courses.created_at')
             ->limit($limit)
             ->get();
     }
 
     /**
-     * Gia sư nổi bật trang chủ: cùng tiêu chí với featuredCourses (điểm sao TB tháng của gia sư, rồi khóa mới nhất)
+     * Gia sư nổi bật trang chủ: cùng tiêu chí với featuredCourses (tổng sao tích lũy của gia sư, rồi khóa mới nhất)
      * nhưng mỗi gia sư chỉ xuất hiện 1 lần (khóa học mới nhất của họ) — trước đây 1 gia sư nhiều khóa có thể chiếm cả 3 ô.
      */
     public function featuredTutors(int $limit = 4): Collection
     {
         $courses = $this->publishedCoursesQuery()
-            ->orderByDesc(DB::table('teacher_profiles')->select('rating_avg_month')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
+            ->orderByDesc(DB::table('teacher_profiles')->select('rating_total')->whereColumn('teacher_profiles.id', 'courses.teacher_id'))
             ->latest()
             ->limit(max(50, $limit * 10))
             ->get();
@@ -318,13 +318,13 @@ class PublicContentService
             ->where('status', 'approved')->latest('reviewed_at')->paginate($perPage);
     }
 
-    /** Bảng xếp hạng gia sư theo điểm sao trung bình tháng. */
+    /** Bảng xếp hạng gia sư theo tổng sao tích lũy. */
     public function teacherRanking(int $limit = 20): Collection
     {
         return TeacherProfile::with('user:id,full_name,avatar_url,status')
             ->where('review_status', 'approved')
             ->whereHas('user', fn ($u) => $u->where('status', 'active'))
-            ->orderByDesc('rating_avg_month')
+            ->orderByDesc('rating_total')
             ->limit($limit)
             ->get();
     }
@@ -339,6 +339,7 @@ class PublicContentService
     public function studentAchievementRanking(int $limit = 20): Collection
     {
         return User::query()
+            ->where('role', 'student')
             ->whereHas('achievements', fn ($q) => $q->where('status', 'approved'))
             ->withCount(['achievements as achievements_count' => fn ($q) => $q->where('status', 'approved')])
             ->withMax(['achievements as last_reviewed_at' => fn ($q) => $q->where('status', 'approved')], 'reviewed_at')
@@ -346,5 +347,91 @@ class PublicContentService
             ->orderByDesc('last_reviewed_at')
             ->limit($limit)
             ->get();
+    }
+
+    /** Admin leaderboard: all eligible tutors, paginated and ranked by cumulative stars. */
+    public function adminTeacherRanking(int $perPage = 20): LengthAwarePaginator
+    {
+        $higherRankedTutors = DB::table('teacher_profiles as higher_profiles')
+            ->join('users as higher_users', 'higher_users.id', '=', 'higher_profiles.user_id')
+            ->where('higher_profiles.review_status', 'approved')
+            ->where('higher_users.status', 'active')
+            ->whereColumn('higher_profiles.rating_total', '>', 'teacher_profiles.rating_total')
+            ->selectRaw('1 + COUNT(*)');
+
+        return TeacherProfile::query()
+            ->with('user:id,full_name,avatar_url')
+            ->withCount('ratings')
+            ->where('review_status', 'approved')
+            ->whereHas('user', fn ($query) => $query->where('status', 'active'))
+            ->addSelect(['rank' => $higherRankedTutors])
+            ->orderByDesc('rating_total')
+            ->orderBy('teacher_profiles.id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /** Admin leaderboard: students with approved achievements, ranked by their approved count. */
+    public function adminStudentAchievementRanking(int $perPage = 20): LengthAwarePaginator
+    {
+        $approvedCounts = DB::table('student_achievements')
+            ->select('student_id')
+            ->selectRaw('COUNT(*) as approved_count')
+            ->where('status', 'approved')
+            ->groupBy('student_id');
+
+        $higherRankedStudents = DB::query()
+            ->fromSub($approvedCounts, 'higher_achievement_counts')
+            ->whereColumn('higher_achievement_counts.approved_count', '>', 'approved_achievement_counts.approved_count')
+            ->selectRaw('1 + COUNT(*)');
+
+        $lastReviewedAt = DB::table('student_achievements')
+            ->selectRaw('MAX(reviewed_at)')
+            ->where('status', 'approved')
+            ->whereColumn('student_achievements.student_id', 'users.id');
+
+        return User::query()
+            ->select('users.*')
+            ->joinSub($approvedCounts, 'approved_achievement_counts', fn ($join) => $join
+                ->on('approved_achievement_counts.student_id', '=', 'users.id'))
+            ->addSelect('approved_achievement_counts.approved_count as achievements_count')
+            ->addSelect(['rank' => $higherRankedStudents])
+            ->addSelect(['last_reviewed_at' => $lastReviewedAt])
+            ->where('users.role', 'student')
+            ->orderByDesc('approved_achievement_counts.approved_count')
+            ->orderByDesc('last_reviewed_at')
+            ->orderBy('users.id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /** Database-backed totals shown on the admin achievement dashboard. */
+    public function adminAchievementStats(): array
+    {
+        $eligibleTutors = DB::table('teacher_profiles')
+            ->join('users', 'users.id', '=', 'teacher_profiles.user_id')
+            ->where('teacher_profiles.review_status', 'approved')
+            ->where('users.status', 'active');
+
+        $ratedTutors = (clone $eligibleTutors)
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('teacher_ratings')
+                ->whereColumn('teacher_ratings.teacher_id', 'teacher_profiles.id'));
+
+        $approvedAchievements = DB::table('student_achievements')->where('status', 'approved');
+        $approvedCounts = DB::table('student_achievements')
+            ->select('student_id')
+            ->selectRaw('COUNT(*) as approved_count')
+            ->where('status', 'approved')
+            ->groupBy('student_id');
+
+        return [
+            'teacher_count' => (int) (clone $eligibleTutors)->count(),
+            'average_cumulative_stars' => (float) ((clone $ratedTutors)->avg('teacher_profiles.rating_total') ?? 0),
+            'max_cumulative_stars' => (int) ((clone $eligibleTutors)->max('teacher_profiles.rating_total') ?? 0),
+            'student_count' => (int) (clone $approvedAchievements)->distinct()->count('student_id'),
+            'approved_achievement_count' => (int) (clone $approvedAchievements)->count(),
+            'max_student_achievements' => (int) (DB::query()->fromSub($approvedCounts, 'student_achievement_totals')->max('approved_count') ?? 0),
+        ];
     }
 }

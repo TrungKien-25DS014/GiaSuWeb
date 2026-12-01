@@ -26,7 +26,7 @@
     @if($tHasRating)
       <span class="ts-card__ribbon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9L12 2.5Z"/></svg>
-        <b>{{ number_format($tutor->rating_avg_month, 1) }}</b>
+        <b>{{ (int) $tutor->rating_total }} sao</b>
       </span>
     @endif
 
@@ -70,7 +70,7 @@
     </div>
 
     <ul class="ts-card__facts">
-      <li @if($tHasRating) aria-label="{{ number_format($tutor->rating_avg_month, 1) }} trên 5 sao, {{ $tutor->ratings_count }} đánh giá" @endif>
+      <li @if($tHasRating) aria-label="{{ (int) $tutor->rating_total }} sao tích lũy, {{ $tutor->ratings_count }} đánh giá" @endif>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/></svg>
         @if($tHasRating)<span><strong>{{ $tutor->ratings_count }}</strong> đánh giá từ học viên</span>@else<span class="is-empty">Chưa có đánh giá</span>@endif
       </li>

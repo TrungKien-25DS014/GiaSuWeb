@@ -22,7 +22,7 @@ class TutorDirectoryService
     public const PER_PAGE = 30;
 
     /** Các mức điểm sao tối thiểu cho bộ lọc đánh giá. */
-    public const MIN_RATINGS = [3.0, 4.0, 4.5];
+    public const MIN_RATINGS = [10.0, 20.0, 50.0];
 
     /** Cách sắp xếp hợp lệ (khóa => nhãn hiển thị). */
     public const SORTS = [
@@ -87,8 +87,8 @@ class TutorDirectoryService
         }
 
         if ($filters['min_rating'] !== null) {
-            // rating_avg_month mặc định là 5 khi chưa ai chấm => chỉ tính gia sư đã có ít nhất 1 lượt đánh giá thật.
-            $query->whereHas('ratings')->where('teacher_profiles.rating_avg_month', '>=', $filters['min_rating']);
+            // Chỉ gia sư đã có lượt đánh giá mới tham gia bộ lọc tổng sao.
+            $query->whereHas('ratings')->where('teacher_profiles.rating_total', '>=', $filters['min_rating']);
         }
 
         $this->applySort($query, $filters['sort']);
@@ -100,20 +100,16 @@ class TutorDirectoryService
     }
 
     /**
-     * Gia sư nổi bật. Tiêu chí (hệ thống chỉ có điểm sao TRUNG BÌNH THÁNG, chưa có xếp hạng theo tuần):
-     * có ít nhất 1 lượt đánh giá trong tháng hiện tại -> điểm sao TB tháng cao hơn xếp trên -> nhiều lượt đánh giá
-     * trong tháng hơn xếp trên. Gia sư chưa được ai chấm không thể "nổi bật" (tránh điểm mặc định 5 sao).
+     * Gia sư nổi bật theo tổng số sao tích lũy; gia sư chưa có đánh giá không thể nổi bật.
      */
     public function featured(?string $excludeTeacherId, int $limit = 4): Collection
     {
-        $month = now()->format('Y-m');
-
         return $this->publicQuery()
-            ->withCount(['ratings as month_ratings_count' => fn ($q) => $q->where('month_key', $month)])
-            ->whereHas('ratings', fn ($q) => $q->where('month_key', $month))
+            ->withCount('ratings')
+            ->whereHas('ratings')
             ->when($excludeTeacherId, fn ($q) => $q->where('teacher_profiles.id', '!=', $excludeTeacherId))
-            ->orderByDesc('teacher_profiles.rating_avg_month')
-            ->orderByDesc('month_ratings_count')
+            ->orderByDesc('teacher_profiles.rating_total')
+            ->orderByDesc('ratings_count')
             ->orderBy('teacher_profiles.id')
             ->limit($limit)
             ->get();
@@ -217,8 +213,8 @@ class TutorDirectoryService
     /** Điểm sao hiển thị cho card, hoặc null khi gia sư chưa có đánh giá nào. */
     public static function displayRating(TeacherProfile $teacher): ?float
     {
-        return ($teacher->ratings_count ?? 0) > 0 && $teacher->rating_avg_month > 0
-            ? round((float) $teacher->rating_avg_month, 1)
+        return ($teacher->ratings_count ?? 0) > 0 && $teacher->rating_total > 0
+            ? (float) $teacher->rating_total
             : null;
     }
 
@@ -230,7 +226,7 @@ class TutorDirectoryService
             // Gia sư đã có đánh giá lên trước (điểm cao -> thấp, nhiều lượt hơn trước), chưa có đánh giá xếp sau theo độ mới.
             default => $query
                 ->orderByRaw('EXISTS (SELECT 1 FROM teacher_ratings tr WHERE tr.teacher_id = teacher_profiles.id) DESC')
-                ->orderByDesc('teacher_profiles.rating_avg_month')
+                ->orderByDesc('teacher_profiles.rating_total')
                 ->orderByDesc('ratings_count')
                 ->orderByDesc('teacher_profiles.created_at'),
         };

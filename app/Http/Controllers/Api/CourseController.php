@@ -35,7 +35,7 @@ class CourseController extends Controller
 
         match ($request->query('sort', 'newest')) {
             'rating' => $query->orderByDesc(
-                DB::table('teacher_profiles')->select('rating_avg_month')->whereColumn('teacher_profiles.id', 'courses.teacher_id')
+                DB::table('teacher_profiles')->select('rating_total')->whereColumn('teacher_profiles.id', 'courses.teacher_id')
             )->latest(),
             default => $query->latest(),
         };

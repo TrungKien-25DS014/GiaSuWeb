@@ -1,82 +1,128 @@
 @extends('layouts.app')
 @section('title', 'Trang chủ | GiaSuKetNoi — Admin')
+@section('body-class', 'admin-home-page')
+@section('main-class', 'admin-home-main')
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/admin-home.css') }}?v={{ filemtime(public_path('css/admin-home.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/admin-page-shell.css') }}?v={{ filemtime(public_path('css/admin-page-shell.css')) }}">
+@endpush
 @section('content')
-@include('components.flash')
-<div class="container">
-      <div class="layout-with-sidebar">
-        @include('components.admin-sidebar')
+<div class="admin-home">
+  @include('components.flash')
 
-        <div>
-          <div class="page-header">
-            <div>
-              <h1 class="page-header__title">Chào Admin</h1>
-              <p class="page-header__desc">Tổng quan vận hành hôm nay — hồ sơ gia sư chờ duyệt, nội dung cộng đồng và các khóa học cần theo dõi.</p>
-            </div>
-          </div>
+  <x-admin-page-shell
+    theme="admin-home"
+    eyebrow="BẢNG ĐIỀU KHIỂN QUẢN TRỊ"
+    :title="'Chào '.auth()->user()->full_name"
+  >
+    <x-slot:sidebar-footer>
+      <strong>Hệ thống hoạt động</strong>
+      <span><i aria-hidden="true"></i><b id="online-users">—</b> người đang trực tuyến</span>
+    </x-slot:sidebar-footer>
+    <x-slot:hero-meta>
+      <p class="admin-home__date" id="admin-home-date"></p>
+    </x-slot:hero-meta>
+    <x-slot:hero-actions>
+          <span class="admin-home__pending-total"><strong id="pending-total">—</strong> mục chờ duyệt</span>
+          <a href="{{ route('admin.approvals') }}" class="admin-home__button admin-home__button--gold">
+            Duyệt ngay
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+    </x-slot:hero-actions>
 
-          <div class="grid grid--4" id="summary-grid" aria-live="polite">
-            <p class="text-secondary text-sm">Đang tải…</p>
-          </div>
+      <div class="admin-home__dashboard">
+        <section class="admin-home__pending-grid" id="pending-grid" aria-label="Mục chờ xử lý" aria-live="polite">
+          <p class="admin-home__loading">Đang tải số liệu…</p>
+        </section>
 
-          <section class="section">
-            <div class="section__head">
+        <section class="admin-home__kpis" id="summary-grid" aria-label="Chỉ số chính" aria-live="polite">
+          <p class="admin-home__loading">Đang tải số liệu…</p>
+        </section>
+
+        <section class="admin-home__row admin-home__row--charts" aria-label="Thống kê">
+          <article class="admin-home__card">
+            <div class="admin-home__card-head">
               <div>
-                <h2 class="section__title">Việc cần làm</h2>
-                <p class="section__subtitle">Ưu tiên xử lý các mục đang chờ.</p>
+                <h2>Người dùng mới</h2>
+                <p>7 ngày gần nhất so với 7 ngày trước</p>
+              </div>
+              <div class="admin-home__legend"><span><i></i>Tuần này</span><span><i class="is-previous"></i>Tuần trước</span></div>
+            </div>
+            <svg class="admin-home__chart" id="user-chart" viewBox="0 0 640 250" role="img" aria-label="Biểu đồ người dùng mới trong hai tuần gần nhất"></svg>
+          </article>
+
+          <article class="admin-home__card">
+            <div class="admin-home__card-head">
+              <div>
+                <h2>Khóa học theo môn</h2>
+                <p>Các khóa học đang mở</p>
               </div>
             </div>
-            <div class="grid grid--3" id="todo-grid" aria-live="polite">
-              <p class="text-secondary text-sm">Đang tải…</p>
+            <div class="admin-home__donut-wrap">
+              <svg class="admin-home__donut" id="subject-chart" viewBox="0 0 140 140" role="img" aria-label="Phân bố khóa học đang mở theo môn"></svg>
+              <ul class="admin-home__donut-legend" id="subject-legend"></ul>
             </div>
-          </section>
+          </article>
+        </section>
 
-          <section class="section">
-            <div class="section__head">
+        <section class="admin-home__row admin-home__row--work" aria-label="Công việc và hoạt động">
+          <article class="admin-home__card">
+            <div class="admin-home__card-head"><h2>Việc cần làm</h2></div>
+            <div class="admin-home__work-list" id="todo-grid" aria-live="polite">
+              <p class="admin-home__loading">Đang tải…</p>
+            </div>
+          </article>
+
+          <article class="admin-home__card">
+            <div class="admin-home__card-head"><h2>Nghiệm thu nội dung</h2></div>
+            <div class="admin-home__work-list" id="review-list">
+              <p class="admin-home__loading">Đang tải…</p>
+            </div>
+          </article>
+
+          <article class="admin-home__card">
+            <div class="admin-home__card-head"><h2>Hoạt động gần đây</h2></div>
+            <ul class="admin-home__activity" id="activity-list">
+              <li class="admin-home__loading">Đang tải…</li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="admin-home__row admin-home__row--tables" aria-label="Gia sư và hiệu suất">
+          <article class="admin-home__card">
+            <div class="admin-home__card-head">
               <div>
-                <h2 class="section__title">Xem xét &amp; nghiệm thu nội dung minh bạch</h2>
-                <p class="section__subtitle">Bảng thành tích và cộng đồng đều công khai — Admin xem trực tiếp trang mà Học sinh, Gia sư và khách nhìn thấy để đối chiếu trước khi nghiệm thu.</p>
+                <h2>Gia sư nổi bật</h2>
+                <p>Xếp theo đánh giá tháng hiện tại</p>
+              </div>
+              <a href="{{ route('admin.users', ['role' => 'teacher']) }}" class="admin-home__button admin-home__button--soft">Xem tất cả</a>
+            </div>
+            <div class="admin-home__table-scroll">
+              <table class="admin-home__table">
+                <thead><tr><th>Gia sư</th><th>Môn</th><th class="admin-home__hide-small">Khóa dạy</th><th class="admin-home__align-right">Đánh giá</th></tr></thead>
+                <tbody id="featured-teachers">
+                  <tr><td colspan="4" class="admin-home__empty">Đang tải…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="admin-home__card">
+            <div class="admin-home__card-head">
+              <div>
+                <h2>Hiệu suất</h2>
+                <p>Tổng quan theo dữ liệu hiện có</p>
               </div>
             </div>
-            <div class="grid grid--2">
-              <article class="card">
-                <div class="card__body">
-                  <h3 class="tutor-detail__subheading tutor-detail__subheading--flush" style="display:flex;align-items:center;gap:var(--space-2)">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-                    <span>Thành tích (Học sinh &amp; Gia sư)</span>
-                  </h3>
-                  <p class="text-secondary text-sm mt-2">Xem bảng vinh danh học sinh, bảng xếp hạng gia sư và các yêu cầu đang chờ duyệt trên cùng một trang dùng chung.</p>
-                  <ul class="flex-col gap-2 mt-4 text-sm text-secondary" id="achievements-preview-list">
-                    <li>Đang tải…</li>
-                  </ul>
-                </div>
-                <div class="card__footer">
-                  <span class="text-tertiary text-sm">Trang dùng chung: /achievements</span>
-                  <a href="{{ route('achievements') }}" class="btn btn--primary btn--sm">Mở trang thành tích</a>
-                </div>
-              </article>
-              <article class="card">
-                <div class="card__body">
-                  <h3 class="tutor-detail__subheading tutor-detail__subheading--flush" style="display:flex;align-items:center;gap:var(--space-2)">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                    <span>Cộng đồng</span>
-                  </h3>
-                  <p class="text-secondary text-sm mt-2">Xem toàn bộ bài đăng công khai và những bài đang chờ Admin duyệt hiển thị.</p>
-                  <ul class="flex-col gap-2 mt-4 text-sm text-secondary" id="posts-preview-list">
-                    <li>Đang tải…</li>
-                  </ul>
-                </div>
-                <div class="card__footer">
-                  <span class="text-tertiary text-sm">Trang dùng chung: /community</span>
-                  <a href="{{ route('community') }}" class="btn btn--primary btn--sm">Mở trang cộng đồng</a>
-                </div>
-              </article>
+            <div class="admin-home__performance" id="performance-list">
+              <p class="admin-home__loading">Đang tải…</p>
             </div>
-          </section>
-        </div>
-      </div>
-    </div>
+          </article>
+        </section>
+    </x-admin-page-shell>
+</div>
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/admin-home.js') }}"></script>
+<script src="{{ asset('js/admin-home.js') }}?v={{ filemtime(public_path('js/admin-home.js')) }}"></script>
 @endpush

@@ -41,11 +41,14 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Email hoặc mật khẩu không đúng']);
         }
         if (in_array($user->status, ['suspended', 'banned'], true)) {
-            // Nội dung đúng với nguyên nhân khóa (admin: thời hạn + lý do; rating; cấm) — xem UserSuspensionService::noticeFor.
+            // Nội dung đúng với nguyên nhân khóa do admin hoặc cấm — xem UserSuspensionService::noticeFor.
             throw ValidationException::withMessages(['email' => app(UserSuspensionService::class)->noticeFor($user)]);
         }
 
-        Auth::login($user, $request->boolean('remember'));
+        // Không dùng remember-me: đóng trình duyệt phải bắt đăng nhập lại,
+        // tránh cookie phiêm cũ làm trộn tài khoản/role.
+        Auth::login($user, false);
+        $user->tokens()->delete();
         $request->session()->regenerate();
 
         return redirect()->intended(route(RoleMiddleware::homeRouteFor($user->role)));
@@ -158,11 +161,20 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $user = $request->user();
+        if ($user) {
+            $user->tokens()->delete();
+        }
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->route('home')
+            ->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ]);
     }
 
     // ------------------------------------------------------------------ Quên / đặt lại mật khẩu

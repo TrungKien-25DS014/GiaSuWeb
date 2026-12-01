@@ -1,0 +1,54 @@
+/* Shared Admin navigation shell adjustments */
+.admin-page-shell__nav {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.admin-page-shell__nav .sidebar-nav__group-title {
+  display: block;
+  height: 0;
+  margin: 8px 10px;
+  padding: 0;
+  border-top: 1px solid rgba(233, 216, 166, .24);
+  color: transparent;
+  font-size: 0;
+}
+
+.admin-page-shell__nav .sidebar-nav__group-title:first-of-type {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .admin-page-shell__sidebar {
+    position: static;
+    display: flex;
+    height: auto;
+    overflow: visible;
+    padding: 14px 12px;
+    box-shadow: none;
+  }
+
+  .admin-page-shell__sidebar .sidebar-nav {
+    flex-direction: column;
+    gap: 3px;
+    overflow: visible;
+  }
+
+  .admin-page-shell__sidebar .sidebar-nav__link {
+    width: 100%;
+    flex: none;
+    white-space: normal;
+  }
+
+  .admin-page-shell__sidebar .sidebar-nav__link--active::before {
+    display: block;
+  }
+
+  .admin-page-shell__sidebar-foot {
+    display: block;
+    margin-top: 14px;
+  }
+}

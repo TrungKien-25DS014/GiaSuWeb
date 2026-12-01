@@ -34,9 +34,9 @@
         <p class="tc__muted">Chưa cập nhật môn dạy</p>
       @endif
       <ul class="tc__meta">
-        <li class="tc__rating" @if($tHasRating) aria-label="{{ number_format($tutor->rating_avg_month, 1) }} trên 5 sao, {{ $tutor->ratings_count }} đánh giá" @endif>
+        <li class="tc__rating" @if($tHasRating) aria-label="{{ (int) $tutor->rating_total }} sao tích lũy, {{ $tutor->ratings_count }} đánh giá" @endif>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9L12 2.5Z"/></svg>
-          @if($tHasRating)<strong>{{ number_format($tutor->rating_avg_month, 1) }}</strong><span>({{ $tutor->ratings_count }})</span>@else<span>Chưa có đánh giá</span>@endif
+          @if($tHasRating)<strong>{{ (int) $tutor->rating_total }} sao</strong><span>({{ $tutor->ratings_count }})</span>@else<span>Chưa có đánh giá</span>@endif
         </li>
         @if($tExp !== null && $tExp > 0)<li>{{ $tExp }} năm kinh nghiệm</li>@endif
         @if($tCourses > 0)<li>{{ $tCourses }} khóa học</li>@endif

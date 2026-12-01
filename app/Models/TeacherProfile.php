@@ -14,13 +14,13 @@ class TeacherProfile extends Model
 
     protected $fillable = [
         'user_id', 'bio', 'experience', 'subjects', 'experience_years',
-        'review_status', 'review_note', 'rating_avg_month',
+        'review_status', 'review_note', 'rating_avg_month', 'rating_total',
     ];
 
     // Ghi chú duyệt hồ sơ chỉ dành cho chính gia sư / admin: ẩn mặc định khỏi response công khai.
     protected $hidden = self::PRIVATE_FIELDS;
 
-    protected $casts = ['rating_avg_month' => 'float'];
+    protected $casts = ['rating_avg_month' => 'float', 'rating_total' => 'integer'];
 
     public function user()
     {

@@ -95,8 +95,7 @@
       + '<img class="avatar avatar--lg" src="' + GsUi.escapeHtml(tUser.avatar_url || 'https://i.pravatar.cc/128?u=' + teacher.id) + '" alt="Ảnh đại diện gia sư ' + GsUi.escapeHtml(tUser.full_name || '') + '">'
       + '<div><h3 class="tutor-card__name">' + GsUi.escapeHtml(tUser.full_name || '') + '</h3>'
       + '<p class="tutor-card__subject">' + GsUi.escapeHtml(teacher.subjects || '') + '</p>'
-      + '<div class="rating mt-2">' + GsUi.starsHtml(teacher.rating_avg_month)
-      + '<span class="rating__count">' + (teacher.rating_avg_month ? teacher.rating_avg_month.toFixed(1) : '0') + ' (' + (teacher.rating_count || 0) + ' đánh giá)</span></div></div></div>'
+      + '<div class="rating mt-2"><span class="rating__count">★ ' + (teacher.rating_total || 0) + ' sao (' + (teacher.rating_count || 0) + ' đánh giá)</span></div></div></div>'
       + '<h4 class="tutor-detail__subheading">Khóa học đang mở</h4>'
       + '<div class="grid grid--2 tutor-detail__courses" style="padding:0">'
       + (courses.length ? courses.map(courseCardHtml).join('') : '<p class="text-secondary text-sm">Gia sư chưa mở khóa học nào.</p>')

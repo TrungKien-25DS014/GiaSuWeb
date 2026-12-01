@@ -82,10 +82,13 @@ Route::middleware(['auth', 'active', 'presence', 'role:admin'])->prefix('admin')
     Route::get('/teachers', [AdminController::class, 'teachers'])->name('admin.teachers');
     Route::get('/approvals', [AdminController::class, 'approvals'])->name('admin.approvals');
     Route::get('/monitor', [AdminController::class, 'monitor'])->name('admin.monitor');
+    Route::get('/achievements', [AchievementController::class, 'index'])->name('admin.achievements');
+    Route::get('/community', [CommunityController::class, 'index'])->name('admin.community');
     Route::get('/config', [AdminController::class, 'config'])->name('admin.config');
 
-    // Quản lý banner (xem / thay ảnh / gỡ) – quyền kiểm tra bởi nhóm middleware auth + active + role:admin.
+    // URL cũ của trang banner vẫn đưa về mục banner trong trang Cấu hình & Banner.
     Route::get('/banners', [AdminBannerController::class, 'index'])->name('admin.banners');
+    // Các thao tác CRUD banner giữ route riêng; trang quản trị hiện dùng chung /admin/config.
     Route::post('/banners/{slot}', [AdminBannerController::class, 'update'])->name('admin.banners.update')->where('slot', '[a-z_]+');
     Route::delete('/banners/{slot}', [AdminBannerController::class, 'destroy'])->name('admin.banners.destroy')->where('slot', '[a-z_]+');
 
