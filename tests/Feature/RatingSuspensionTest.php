@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\CourseSession;
 use App\Models\Enrollment;
+use App\Models\LiveSession;
 use App\Models\TeacherRating;
+use App\Services\LiveSessionService;
 use Tests\TestCase;
 
 class RatingSuspensionTest extends TestCase
@@ -23,10 +25,12 @@ class RatingSuspensionTest extends TestCase
 
     public function test_ratings_accumulate_and_never_reset(): void
     {
+        $this->travelTo(now()->startOfMonth()->addDays(10)->setTime(19, 0));
         $teacher = $this->makeTeacher();
-        $course = $this->makeCourse($teacher, 1);
-        $session1 = $this->completedSession($course, 2);
-        $session2 = $this->completedSession($course, 3);
+        $course = $this->makeCourse($teacher, 2);
+        [$session1, $session2] = $course->sessions->sortBy('session_no')->values()->all();
+        $session1->update(['scheduled_at' => now()->subDay(), 'status' => 'completed']);
+        $session2->update(['scheduled_at' => now()->subHours(2)]);
 
         $studentA = $this->makeStudent();
         $studentB = $this->makeStudent();
@@ -37,23 +41,44 @@ class RatingSuspensionTest extends TestCase
             'enrollment_id' => $enrollmentA->id,
             'course_session_id' => $session1->id,
             'stars' => 3,
-        ])->assertCreated();
+        ])->assertCreated()->assertJsonPath('teacher_rating_total', 3);
 
         $this->as($studentB)->postJson('/api/teacher-ratings', [
             'enrollment_id' => $enrollmentB->id,
             'course_session_id' => $session1->id,
             'stars' => 5,
-        ])->assertCreated();
+        ])->assertCreated()->assertJsonPath('teacher_rating_total', 8);
 
-        $this->assertSame(8, $teacher->teacherProfile->fresh()->rating_total);
-        $this->assertSame(2, TeacherRating::count());
+        LiveSession::create([
+            'course_session_id' => $session2->id,
+            'room_id' => 'rating-final-session',
+            'started_at' => $session2->scheduled_at,
+        ]);
+        app(LiveSessionService::class)->end($session2);
+        $this->assertSame('completed', $enrollmentA->fresh()->status);
+
+        $this->as($studentA)->getJson("/api/enrollments/{$enrollmentA->id}")->assertOk()
+            ->assertJsonFragment(['id' => $session2->id, 'can_rate' => true, 'rated_stars' => null]);
+
+        $this->as($studentA)->postJson('/api/teacher-ratings', [
+            'enrollment_id' => $enrollmentA->id,
+            'course_session_id' => $session2->id,
+            'stars' => 4,
+        ])->assertCreated()->assertJsonPath('teacher_rating_total', 12);
 
         $this->as($studentA)->postJson('/api/teacher-ratings', [
             'enrollment_id' => $enrollmentA->id,
             'course_session_id' => $session1->id,
             'stars' => 5,
         ])->assertStatus(409);
-        $this->assertSame(8, $teacher->teacherProfile->fresh()->rating_total);
+        $this->assertSame(12, $teacher->teacherProfile->fresh()->rating_total);
+        $this->assertSame(3, TeacherRating::count());
+
+        $week = $this->as($studentA)->getJson('/api/my-schedule')->assertOk()->json('sessions');
+        $last = collect($week)->firstWhere('id', $session2->id);
+        $this->assertFalse($last['can_rate']);
+        $this->assertSame(4, $last['rated_stars']);
+        $this->assertSame(12, $last['teacher_rating_total']);
     }
 
     public function test_rating_requires_completed_session_and_valid_authorization(): void

@@ -49,6 +49,34 @@ class LiveKitService
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
+    public function verifyWebhook(string $authorization, string $body): bool
+    {
+        if ($this->apiKey === '' || $this->apiSecret === '') {
+            return false;
+        }
+
+        $token = preg_replace('/^Bearer\s+/i', '', trim($authorization));
+        if (! preg_match('/^([\w-]+)\.([\w-]+)\.([\w-]+)$/D', $token, $parts)) {
+            return false;
+        }
+        [, $headerPart, $payloadPart, $signature] = $parts;
+        $expected = $this->base64UrlEncode(hash_hmac('sha256', "$headerPart.$payloadPart", $this->apiSecret, true));
+        if (! hash_equals($expected, $signature)) {
+            return false;
+        }
+
+        $header = json_decode((string) base64_decode(strtr($headerPart, '-_', '+/'), true), true);
+        $claims = json_decode((string) base64_decode(strtr($payloadPart, '-_', '+/'), true), true);
+        $now = time();
+
+        return ($header['alg'] ?? null) === 'HS256'
+            && ($claims['iss'] ?? null) === $this->apiKey
+            && is_int($claims['exp'] ?? null) && $claims['exp'] > $now
+            && (! isset($claims['nbf']) || (is_int($claims['nbf']) && $claims['nbf'] <= $now))
+            && is_string($claims['sha256'] ?? null)
+            && hash_equals(base64_encode(hash('sha256', $body, true)), $claims['sha256']);
+    }
+
     /**
      * Sinh JWT ký HS256 theo đúng claims chuẩn LiveKit access token.
      *

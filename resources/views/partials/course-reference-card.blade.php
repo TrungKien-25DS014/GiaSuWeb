@@ -7,8 +7,8 @@
   <div class="course-reference-card__top">
     <span class="course-reference-card__eyebrow">Khóa học</span>
     @if($rating > 0)
-      <span class="course-reference-card__rating" aria-label="Đánh giá {{ number_format($rating, 1) }} trên 5 sao">
-        <span aria-hidden="true">★</span> {{ number_format($rating, 1) }}
+      <span class="course-reference-card__rating" aria-label="{{ number_format($rating, 0, ',', '.') }} sao tích lũy">
+        <span aria-hidden="true">★</span> {{ number_format($rating, 0, ',', '.') }} sao
       </span>
     @endif
   </div>

@@ -159,6 +159,9 @@
             ${badge}
           </div>
           <p class="ap-quote">${escape(post.content || '')}</p>
+          ${(post.attachments || []).length ? `<div class="ap-post-media">${post.attachments.map((file) => file.is_image
+            ? `<a href="${escape(file.url)}" target="_blank" rel="noopener"><img src="${escape(file.url)}" alt="${escape(file.original_name)}" loading="lazy"></a>`
+            : `<a href="${escape(file.url)}">${escape(file.original_name)}</a>`).join('')}</div>` : ''}
         </div>
         <div class="ap-item__foot">
           ${timeRow(post.created_at)}

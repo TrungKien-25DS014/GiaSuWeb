@@ -3,15 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Notification;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
-    // GET /api/notifications — phân trang, tự lọc theo auth()->id(), kèm unread_count
+    // GET /api/notifications — phân trang theo tài khoản, có thể lọc thông báo chưa đọc
     public function index(Request $request)
     {
-        $page = $request->user()->notifications()->paginate($this->perPage($request, 15));
+        $page = $request->user()->notifications()
+            ->when($request->boolean('unread'), fn ($query) => $query->unread())
+            ->orderByDesc('id')
+            ->paginate($this->perPage($request, 15))
+            ->withQueryString();
 
         return response()->json([
             ...$page->toArray(),

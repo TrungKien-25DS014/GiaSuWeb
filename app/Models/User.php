@@ -77,6 +77,19 @@ class User extends Authenticatable
         return $this->status === 'active';
     }
 
+    public function teacherApprovalMessage(): ?string
+    {
+        if ($this->role !== 'teacher') {
+            return null;
+        }
+
+        return match ($this->teacherProfile?->review_status) {
+            'approved' => null,
+            'rejected' => 'Hồ sơ gia sư đã bị từ chối. Vui lòng xem lý do trong email.',
+            default => 'Hồ sơ gia sư đang chờ duyệt. Bạn có thể đăng nhập sau khi hồ sơ được duyệt.',
+        };
+    }
+
     /** Đang online: có hoạt động trong config('giasu.presence_minutes') phút gần nhất (không phải "đã đăng nhập"). */
     public function isOnline(): bool
     {

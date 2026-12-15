@@ -27,11 +27,6 @@ class TeacherProfile extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function locations()
-    {
-        return $this->hasMany(TeacherLocation::class, 'teacher_id');
-    }
-
     public function location()
     {
         return $this->hasOne(TeacherLocation::class, 'teacher_id');

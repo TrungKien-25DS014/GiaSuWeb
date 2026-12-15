@@ -8,6 +8,7 @@ use App\Models\CourseSession;
 use App\Models\Enrollment;
 use App\Services\EnrollmentService;
 use App\Services\NotificationService;
+use App\Services\RatingService;
 use Illuminate\Http\Request;
 
 class EnrollmentController extends Controller
@@ -68,7 +69,9 @@ class EnrollmentController extends Controller
         $planned = CourseSession::minValidMinutes(); // tra 1 lần cho cả danh sách buổi
         $hideRecording = $isStudent && ! $isTeacher;
 
-        $enrollment->course->sessions->each(function ($s) use ($planned, $hideRecording) {
+        $ratings = $isStudent ? $enrollment->ratings()->whereNotNull('course_session_id')->pluck('stars', 'course_session_id') : collect();
+        $canRate = $isStudent && in_array($enrollment->status, RatingService::ELIGIBLE_ENROLLMENT_STATUSES, true);
+        $enrollment->course->sessions->each(function ($s) use ($planned, $hideRecording, $isStudent, $ratings, $canRate) {
             $s->setAttribute('is_live_now', (bool) $s->liveSession?->isOpen());
             // Bổ sung cho giao diện học sinh (chỉ thêm trường, không đổi trường cũ).
             $s->setAttribute('has_recording', $s->hasRecording());
@@ -81,6 +84,11 @@ class EnrollmentController extends Controller
             $s->setAttribute('ends_at', $s->endsAt($planned)->toIso8601String());
             $s->setAttribute('display_minutes', $s->displayMinutes($planned));
             $s->setAttribute('duration_estimated', $s->isDurationEstimated());
+            if ($isStudent) {
+                $ratedStars = $ratings->get($s->id);
+                $s->setAttribute('rated_stars', $ratedStars);
+                $s->setAttribute('can_rate', $canRate && $s->status === 'completed' && $ratedStars === null);
+            }
         });
 
         $enrollment->setAttribute('can_view_materials', $enrollment->canViewMaterials());

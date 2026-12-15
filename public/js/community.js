@@ -13,6 +13,20 @@
     grow();
   }
 
+  document.querySelectorAll('input[type="file"][multiple]').forEach(function (picker) {
+    picker.addEventListener('change', function () {
+      var preview = picker.form && picker.form.querySelector('[data-attachment-preview]');
+      if (!preview) return;
+      preview.replaceChildren();
+      Array.prototype.forEach.call(picker.files || [], function (file) {
+        var item = document.createElement('span');
+        item.className = 'cm-attachment-preview__item';
+        item.textContent = file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)';
+        preview.appendChild(item);
+      });
+    });
+  });
+
   // Nút "Chia sẻ bài viết" ở đầu trang: cuộn tới ô soạn và focus
   document.querySelectorAll('[data-focus-composer]').forEach(function (a) {
     a.addEventListener('click', function (e) {

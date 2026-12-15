@@ -23,6 +23,11 @@ class Post extends Model
 
     public function likes()
     {
-        return $this->belongsToMany(User::class, 'post_likes')->withTimestamps();
+        return $this->belongsToMany(User::class, 'post_likes')->withPivot('reaction')->withTimestamps();
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(PostAttachment::class);
     }
 }

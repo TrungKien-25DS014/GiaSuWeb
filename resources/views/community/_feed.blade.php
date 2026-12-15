@@ -35,7 +35,7 @@
     {{-- ======================= CỘT TRÁI: tạo bài, bộ lọc, bảng tin ======================= --}}
     <div class="cm-main">
       @auth
-        <form method="POST" action="{{ route('community.store') }}" class="ui2-card cm-composer" id="cm-composer" data-reveal="fade-up">
+        <form method="POST" action="{{ route('community.store') }}" enctype="multipart/form-data" class="ui2-card cm-composer" id="cm-composer" data-reveal="fade-up">
           @csrf
           @if($isAdminPage)<input type="hidden" name="origin" value="admin">@endif
           @if($filters['q'] !== '')<input type="hidden" name="q" value="{{ $filters['q'] }}">@endif
@@ -46,13 +46,22 @@
               @if($viewer->avatar_url)<img src="{{ $viewer->avatar_url }}" alt="Ảnh đại diện của {{ $viewer->full_name }}">@else{{ $initials($viewer->full_name) }}@endif
             </span>
             <textarea id="cm-composer-input" name="content" class="cm-composer__input{{ $errors->has('content') ? ' is-invalid' : '' }}" rows="1"
-                      placeholder="Hôm nay, bạn đã học được điều gì?" aria-label="Nội dung bài viết" required minlength="3" maxlength="5000">{{ old('content') }}</textarea>
+                      placeholder="Hôm nay, bạn đã học được điều gì?" aria-label="Nội dung bài viết" maxlength="5000">{{ old('content') }}</textarea>
+          </div>
+          <div class="cm-composer__attachments">
+            <label for="cm-attachments">Ảnh hoặc tài liệu (tối đa 10 tệp, 10 MB/tệp)</label>
+            <input id="cm-attachments" name="attachments[]" type="file" multiple
+                   accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx,.pptx,image/jpeg,image/png,image/webp,application/pdf">
+            <div class="cm-attachment-preview" data-attachment-preview aria-live="polite"></div>
+            @error('attachments')<p class="ach-error" role="alert">{{ $message }}</p>@enderror
+            @error('attachments.*')<p class="ach-error" role="alert">{{ $message }}</p>@enderror
           </div>
           @error('content')<p class="ach-error" style="padding:0 var(--space-6) var(--space-3)" role="alert"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:text-bottom"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> {{ $message }}</p>@enderror
           <div class="cm-composer__foot">
             <span class="cm-note">{!! $shield !!} Bài viết được duyệt trước khi hiển thị</span>
             <button type="submit" class="ui2-btn" data-loading-text="Đang gửi…">Chia sẻ bài viết</button>
           </div>
+          <a class="cm-linkbtn cm-mine-link" href="{{ route('community.mine') }}">Quản lý bài đăng của tôi</a>
         </form>
       @else
         <div class="ui2-card cm-composer" data-reveal="fade-up">
@@ -112,12 +121,43 @@
                 <span><time datetime="{{ $post->created_at->toIso8601String() }}" title="{{ $post->created_at->format('d/m/Y H:i') }}">{{ $post->created_at->diffForHumans() }}</time></span>
               </p>
             </div>
+            @if($viewer && $viewer->id === $post->author_id)
+              <div class="cm-post__owner-actions">
+                <a class="cm-linkbtn" href="{{ route('community.posts.edit', $post) }}">Sửa</a>
+                <form method="POST" action="{{ route('community.posts.destroy', $post) }}" onsubmit="return confirm('Xóa bài đăng này?')">
+                  @csrf @method('DELETE')
+                  <button type="submit" class="cm-linkbtn cm-linkbtn--danger">Xóa</button>
+                </form>
+              </div>
+            @endif
           </header>
 
           <div class="cm-post__body" data-post-body>{{ $post->content }}</div>
+          @if($post->attachments->isNotEmpty())
+            <div class="cm-media-grid" aria-label="Tệp đính kèm">
+              @foreach($post->attachments as $attachment)
+                @if($attachment->is_image)
+                  <a class="cm-media-image" href="{{ $attachment->url }}" target="_blank" rel="noopener">
+                    <img src="{{ $attachment->url }}" alt="Ảnh đính kèm: {{ $attachment->original_name }}" loading="lazy">
+                  </a>
+                @else
+                  <a class="cm-media-file" href="{{ $attachment->url }}">
+                    <span aria-hidden="true">📎</span>
+                    <span>{{ $attachment->original_name }}</span>
+                    <small>{{ number_format($attachment->size / 1048576, 1) }} MB</small>
+                  </a>
+                @endif
+              @endforeach
+            </div>
+          @endif
 
           <div class="cm-post__stats">
-            <span>{{ $post->likes_count }} lượt thích</span>
+            <span>
+              @foreach(['like' => ['👍', 'reaction_like_count'], 'love' => ['❤️', 'reaction_love_count'], 'haha' => ['😂', 'reaction_haha_count'], 'wow' => ['😮', 'reaction_wow_count'], 'sad' => ['😢', 'reaction_sad_count'], 'angry' => ['😡', 'reaction_angry_count']] as $reaction)
+                @if(($post->{$reaction[1]} ?? 0) > 0){{ $reaction[0] }} {{ $post->{$reaction[1]} }} @endif
+              @endforeach
+              {{ $post->likes_count }} cảm xúc
+            </span>
             <span>{{ $post->comments_count }} bình luận</span>
           </div>
 
@@ -130,9 +170,26 @@
                   @if($filters['role'] !== '')<input type="hidden" name="role" value="{{ $filters['role'] }}">@endif
                   @if($filters['sort'] !== 'latest')<input type="hidden" name="sort" value="{{ $filters['sort'] }}">@endif
                 <button type="submit" class="cm-action{{ $liked ? ' cm-action--liked' : '' }}" aria-pressed="{{ $liked ? 'true' : 'false' }}">
-                  {!! $heart !!} {{ $liked ? 'Bỏ thích' : 'Thích' }}
+                  {{ ['like' => '👍', 'love' => '❤️', 'haha' => '😂', 'wow' => '😮', 'sad' => '😢', 'angry' => '😡'][$post->my_reaction ?? 'like'] ?? '👍' }}
+                  {{ $liked ? 'Bỏ cảm xúc' : 'Thích' }}
                 </button>
               </form>
+              <details class="cm-reaction-picker">
+                <summary aria-label="Chọn cảm xúc">😊 Cảm xúc</summary>
+                <div class="cm-reaction-picker__items">
+                  @foreach(['like' => '👍', 'love' => '❤️', 'haha' => '😂', 'wow' => '😮', 'sad' => '😢', 'angry' => '😡'] as $reactionName => $emoji)
+                    <form method="POST" action="{{ route('community.reaction', $post) }}">
+                      @csrf
+                      @if($isAdminPage)<input type="hidden" name="origin" value="admin">@endif
+                      @if($filters['q'] !== '')<input type="hidden" name="q" value="{{ $filters['q'] }}">@endif
+                      @if($filters['role'] !== '')<input type="hidden" name="role" value="{{ $filters['role'] }}">@endif
+                      @if($filters['sort'] !== 'latest')<input type="hidden" name="sort" value="{{ $filters['sort'] }}">@endif
+                      <button type="submit" name="reaction" value="{{ $reactionName }}" aria-label="Thả cảm xúc {{ $reactionName }}"
+                              aria-pressed="{{ ($post->my_reaction ?? null) === $reactionName ? 'true' : 'false' }}">{{ $emoji }}</button>
+                    </form>
+                  @endforeach
+                </div>
+              </details>
             @else
               <a href="{{ route('login') }}" class="cm-action" data-auth-modal="login">{!! $heart !!} Thích</a>
             @endauth
@@ -215,7 +272,7 @@
 
       @if($myPosts->isNotEmpty())
         <section class="ui2-card cm-mine" data-reveal="fade-up" data-reveal-delay="160">
-          <h2>Bài đăng của tôi</h2>
+          <h2><a href="{{ route('community.mine') }}">Bài đăng của tôi</a></h2>
           <ul>
             @foreach($myPosts as $mine)
               <li>

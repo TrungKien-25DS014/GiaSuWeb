@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Chặn ngay cả khi phiên/token còn hạn: tài khoản bị khóa/cấm giữa chừng không được tiếp tục sử dụng.
+ * Kiểm tra trạng thái tài khoản và duyệt hồ sơ gia sư trên cả phiên/token đã cấp.
  * - /api/*: trả 403 JSON.
  * - Trang web: đăng xuất khỏi session và đưa về trang đăng nhập kèm thông báo.
  */
@@ -19,17 +19,19 @@ class EnsureUserIsActive
     {
         $user = $request->user();
 
-        if ($user && $user->status !== 'active') {
-            // Nội dung đúng với nguyên nhân: khóa admin (thời hạn + lý do / vĩnh viễn) hoặc cấm.
-            $message = app(UserSuspensionService::class)->noticeFor($user);
+        $message = $user && ! $user->isActive()
+            ? app(UserSuspensionService::class)->noticeFor($user)
+            : $user?->teacherApprovalMessage();
 
+        if ($message) {
+            if ($request->hasSession() && Auth::guard('web')->check()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json(['message' => $message], 403);
             }
-
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors(['email' => $message]);
         }

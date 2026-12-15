@@ -6,7 +6,7 @@ Base URL: `http://laravel.test/api` (tuỳ vhost). Mọi response là JSON (`Con
 
 | Nội dung | Quy ước |
 |---|---|
-| Xác thực | `Authorization: Bearer <token>` (Laravel Sanctum). Token nhận từ `/auth/login` hoặc `/auth/register`, hết hạn sau 7 ngày (`SANCTUM_TOKEN_EXPIRATION_MINUTES`). |
+| Xác thực | `Authorization: Bearer <token>` (Laravel Sanctum). Token nhận từ `/auth/login` hoặc từ `/auth/register` khi đăng ký học sinh, hết hạn sau 7 ngày (`SANCTUM_TOKEN_EXPIRATION_MINUTES`). |
 | ID | UUID (chuỗi 36 ký tự). Truyền id không phải UUID → `404`. |
 | Thời gian | ISO-8601 (UTC). Múi giờ nghiệp vụ của server: `Asia/Ho_Chi_Minh`. Khi gửi ngày giờ dạng `2026-10-01 19:30:00` server hiểu là giờ Việt Nam. |
 | Phân trang | Endpoint danh sách trả `{ data: [...], current_page, last_page, per_page, total, ... }`. Tham số: `page`, `per_page` (≤ 50). |
@@ -22,9 +22,15 @@ Lỗi nghiệp vụ (`403/404/409`): `{ "message": "Nội dung tiếng Việt hi
 
 ## 2. Vòng đời nghiệp vụ
 
+### Cộng đồng
+
+Học sinh, gia sư và Admin có thể đăng bài chữ kèm tối đa 10 ảnh/tài liệu, tối đa 10 MiB mỗi tệp. Hỗ trợ JPG/JPEG, PNG, WebP, PDF, DOCX, XLSX và PPTX; video không được hỗ trợ. Bài mới hoặc bài đã chỉnh sửa đều ở trạng thái chờ Admin duyệt. Tác giả có thể sửa/xóa bài của mình; sửa bài đã duyệt sẽ đưa bài về chờ duyệt. Bài đã duyệt hỗ trợ bình luận và 6 cảm xúc: thích, yêu thích, haha, wow, buồn, tức giận.
+
+API: `POST /community/posts` (multipart/form-data), `PUT /community/posts/{post}` (JSON) hoặc `POST /community/posts/{post}/edit` (multipart/form-data), `DELETE /community/posts/{post}`, `POST /community/posts/{post}/reaction` (`{"reaction":"love"}` hoặc `null` để gỡ), `GET /community/attachments/{attachment}`. Tệp được lưu riêng tư và chỉ đọc được khi bài đã duyệt hoặc người xem là tác giả/Admin.
+
 ### 2.1 Gia sư
 
-`POST /auth/register {role: teacher}` → hồ sơ `pending` → Admin duyệt (`/admin/teacher-approvals/{id}/approve|reject`, hoặc sửa trạng thái ở `/admin/teachers/{id}`) → gia sư nhận thông báo → khi `approved` mới tạo/xuất bản khóa học và hiện trên bản đồ.
+`POST /auth/register {role: teacher}` trả `201` với hồ sơ `pending` và thông báo chờ duyệt. Token của gia sư được cấp qua `/auth/login` sau khi hồ sơ được duyệt. Trên web, gia sư đăng ký xong vẫn là khách. Admin xử lý hồ sơ qua `/admin/teacher-approvals/{id}/approve|reject` hoặc `/admin/teachers/{id}`. Gia sư nhận kết quả qua email. API đăng nhập trả `403` khi hồ sơ đang chờ duyệt hoặc bị từ chối.
 
 **Phần 4 — duyệt hồ sơ gia sư:** trang `/admin/approvals` (tab Hồ sơ gia sư) mở hộp thoại chi tiết đầy đủ (tài khoản, hồ sơ, giấy tờ xem qua URL có chữ ký, OCR và duyệt từng chứng chỉ). `approve` gửi email `TeacherApprovedMail`; `reject` nhận `{note}` **bắt buộc 10–1000 ký tự**, lưu vào `review_note`, tạo thông báo `teacher.profile_rejected` và gửi email `TeacherRejectedMail` kèm lý do. Hai thao tác khóa dòng trong transaction (409 nếu đã xử lý) nên mỗi lần chuyển trạng thái gửi đúng một email; lỗi mail chỉ ghi log. `PUT /admin/teachers/{id}` cùng quy tắc: đổi sang `rejected` bắt buộc `review_note` 10–1000 ký tự (422 nếu thiếu), đổi sang `approved`/`rejected` gửi mail đúng một lần. Hiện chưa có luồng gia sư nộp lại hồ sơ sau khi bị từ chối.
 
@@ -43,6 +49,8 @@ Chỉ đăng ký được khi khóa `published`, chưa bắt đầu, còn chỗ 
 
 Gia sư bấm `start-live` (sớm tối đa 30 phút so với giờ hẹn) → học sinh `active` gọi `join`. `end-live`: đủ `min_session_minutes` (mặc định 120') → buổi `completed`; ngắn hơn → `missed`. Scheduler đánh dấu `missed` các buổi quá hạn mà không có live.
 
+Cấu hình webhook trong dự án LiveKit trỏ tới URL HTTPS công khai `/api/livekit/webhook`, dùng cùng API key và secret với ứng dụng. `room_finished` chốt phiên theo thời điểm LiveKit đóng phòng. `egress_ended` lưu bản ghi hoàn tất. Nút **Kết thúc** và scheduler vẫn xử lý được khi webhook không tới.
+
 ### 2.4 Nghỉ ngang
 
 Số buổi `missed` vượt `abandon_threshold` (mặc định 3) → khóa đóng (`abandoned_at`), học sinh chuyển `abandoned` và được xem tài liệu thêm `material_access_grace_months` tháng, các buổi chưa dạy bị hủy.
@@ -57,7 +65,7 @@ Cuối tháng, rating trung bình của gia sư ≤ 2 sao → tài khoản `susp
 - `{status:"banned", reason}` — khóa vĩnh viễn (không có ngày mở, chỉ admin mở lại).
 Thông tin lưu ở bảng `user_suspensions` (lịch sử; `suspended_until = null` là vĩnh viễn). Người bị khóa nhận email, thông báo trong web (`account.suspended`) và thấy thời hạn + lý do khi đăng nhập (web và API) hoặc dùng phiên cũ. Danh sách/chi tiết `GET /admin/users` trả thêm `suspension` {reason, permanent, suspended_from, suspended_until, suspended_by_name}. `php artisan schedule:lift-suspensions` (mỗi giờ) mở khóa có thời hạn đã hết hạn rồi mới xử lý khóa theo rating; tài khoản chỉ được mở khi **cả khóa admin và khóa rating đều hết hiệu lực**, khóa vĩnh viễn không bao giờ tự mở.
 
-## 3. Danh sách endpoint (89)
+## 3. Danh sách endpoint (94)
 
 
 ### Công khai (17)
@@ -72,6 +80,7 @@ Thông tin lưu ở bảng `user_suspensions` (lịch sử; `suspended_until = n
 | POST | `/auth/reset-password` | AuthController@resetPassword |
 | GET | `/community/posts` | CommunityController@index |
 | GET | `/community/posts/{post}/comments` | CommunityController@comments |
+| GET | `/community/attachments/{attachment}` | CommunityController@attachment |
 | GET | `/config/public` | ConfigController@publicConfig |
 | GET | `/courses` | CourseController@index |
 | GET | `/courses/{course}` | CourseController@show |
@@ -92,6 +101,10 @@ Thông tin lưu ở bảng `user_suspensions` (lịch sử; `suspended_until = n
 | PATCH | `/auth/me` | AuthController@updateMe |
 | GET | `/community/my-posts` | CommunityController@mine |
 | POST | `/community/posts` | CommunityController@store |
+| PUT | `/community/posts/{post}` | CommunityController@update |
+| POST | `/community/posts/{post}/edit` | CommunityController@update |
+| DELETE | `/community/posts/{post}` | CommunityController@destroy |
+| POST | `/community/posts/{post}/reaction` | CommunityController@react |
 | POST | `/community/posts/{post}/comments` | CommunityController@comment |
 | POST | `/community/posts/{post}/like` | CommunityController@toggleLike |
 | GET | `/enrollments/{enrollment}` | EnrollmentController@show |

@@ -284,9 +284,20 @@ class PublicContentService
 
         // Chỉ nạp tối đa COMMENTS_PER_POST bình luận MỚI NHẤT của mỗi bài (trước đây nạp TOÀN BỘ -> chậm/tốn RAM khi bài nhiều bình luận).
         // Tổng số vẫn có ở comments_count; xem đủ qua GET /api/community/posts/{post}/comments (đã phân trang).
-        $posts = Post::with(['author:id,full_name,avatar_url,role', 'comments' => fn ($c) => $c->with('author:id,full_name,avatar_url,role')->latest()->limit(self::COMMENTS_PER_POST)])
-            ->withCount(['comments', 'likes'])
-            ->when($viewer, fn ($query) => $query->withExists(['likes as liked_by_me' => fn ($l) => $l->where('users.id', $viewer->id)]))
+        $posts = Post::with(['author:id,full_name,avatar_url,role', 'attachments', 'comments' => fn ($c) => $c->with('author:id,full_name,avatar_url,role')->latest()->limit(self::COMMENTS_PER_POST)])
+            ->withCount([
+                'comments',
+                'likes',
+                'likes as reaction_like_count' => fn ($likes) => $likes->where('post_likes.reaction', 'like'),
+                'likes as reaction_love_count' => fn ($likes) => $likes->where('post_likes.reaction', 'love'),
+                'likes as reaction_haha_count' => fn ($likes) => $likes->where('post_likes.reaction', 'haha'),
+                'likes as reaction_wow_count' => fn ($likes) => $likes->where('post_likes.reaction', 'wow'),
+                'likes as reaction_sad_count' => fn ($likes) => $likes->where('post_likes.reaction', 'sad'),
+                'likes as reaction_angry_count' => fn ($likes) => $likes->where('post_likes.reaction', 'angry'),
+            ])
+            ->when($viewer, fn ($query) => $query
+                ->withExists(['likes as liked_by_me' => fn ($l) => $l->where('users.id', $viewer->id)])
+                ->with(['likes' => fn ($likes) => $likes->where('users.id', $viewer->id)]))
             ->where('status', 'approved')
             ->when($role, fn ($query) => $query->whereHas('author', fn ($a) => $a->where('role', $role)))
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
@@ -299,7 +310,10 @@ class PublicContentService
             ->withQueryString();
 
         // View hiển thị bình luận theo thứ tự thời gian tăng dần như trước.
-        $posts->getCollection()->each(fn (Post $p) => $p->setRelation('comments', $p->comments->reverse()->values()));
+        $posts->getCollection()->each(function (Post $post) use ($viewer) {
+            $post->setRelation('comments', $post->comments->reverse()->values());
+            $post->setAttribute('my_reaction', $viewer ? $post->likes->first()?->pivot->reaction : null);
+        });
 
         return $posts;
     }

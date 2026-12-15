@@ -101,13 +101,15 @@ class AdminTest extends TestCase
     public function test_teacher_approval_flow_with_documents(): void
     {
         Storage::fake('local');
-        $teacher = $this->makeTeacher(['review_status' => 'pending', 'bio' => 'Hồ sơ mới']);
-
-        $doc = $this->as($teacher)->postJson('/api/teacher/documents', [
-            'type' => 'id_card', 'file' => UploadedFile::fake()->create('cccd.pdf', 100, 'application/pdf'),
-        ])->assertCreated();
-        $this->as($teacher)->postJson('/api/teacher/documents', ['type' => 'degree', 'file' => UploadedFile::fake()->create('virus.exe', 10)])->assertStatus(422);
-        $this->as($teacher)->getJson('/api/teacher/documents')->assertJsonCount(1);
+        $email = 'pending-review@example.com';
+        $this->post('/register', [
+            'full_name' => 'Gia sư mới', 'email' => $email, 'role' => 'teacher', 'terms' => '1',
+            'password' => 'Password@123', 'password_confirmation' => 'Password@123',
+        ] + $this->teacherRegistrationFields())->assertRedirect(route('login'));
+        $teacher = User::where('email', $email)->firstOrFail();
+        $doc = $teacher->teacherProfile->documents()->firstOrFail();
+        $this->assertGuest();
+        $this->as($teacher)->getJson('/api/teacher/documents')->assertForbidden();
 
         $list = $this->as($this->admin)->getJson('/api/admin/teacher-approvals')->assertOk();
         $this->assertSame(1, $list->json('total'));
@@ -117,7 +119,7 @@ class AdminTest extends TestCase
         // Admin mở giấy tờ bằng URL ký; người lạ / khách thì không
         $adminUrl = $list->json('data.0.documents.0.url');
         $this->asGuest()->get($adminUrl)->assertOk();
-        $strangerUrl = URL::temporarySignedRoute('teacher-documents.file', now()->addMinutes(5), ['document' => $doc->json('id'), 'u' => $this->makeStudent()->id]);
+        $strangerUrl = URL::temporarySignedRoute('teacher-documents.file', now()->addMinutes(5), ['document' => $doc->id, 'u' => $this->makeStudent()->id]);
         $this->get($strangerUrl)->assertStatus(403);
 
         $pid = $teacher->teacherProfile->id;
@@ -129,8 +131,10 @@ class AdminTest extends TestCase
         $this->as($this->admin)->postJson("/api/admin/teacher-approvals/{$pid}/approve")->assertStatus(409);
         $this->as($this->admin)->getJson('/api/admin/teacher-approvals?status=bogus')->assertStatus(422);
 
-        $this->as($teacher)->deleteJson("/api/teacher/documents/{$doc->json('id')}")->assertOk();
-        $this->as($this->makeTeacher())->deleteJson("/api/teacher/documents/{$doc->json('id')}")->assertStatus(404);
+        $this->as($teacher->fresh())->postJson('/api/teacher/documents', ['type' => 'degree', 'file' => UploadedFile::fake()->create('virus.exe', 10)])->assertStatus(422);
+        $this->getJson('/api/teacher/documents')->assertJsonCount(1);
+        $this->as($this->makeTeacher())->deleteJson("/api/teacher/documents/{$doc->id}")->assertStatus(403);
+        $this->as($teacher->fresh())->deleteJson("/api/teacher/documents/{$doc->id}")->assertOk();
     }
 
     public function test_teacher_profile_endpoint_returns_can_teach_and_no_payment_fields(): void

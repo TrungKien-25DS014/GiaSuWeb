@@ -52,6 +52,8 @@ class AuthController extends Controller
             app(\App\Services\NotificationService::class)->notifyAdmins(
                 'admin.teacher_pending', 'Có hồ sơ gia sư mới chờ duyệt', $user->full_name.' vừa đăng ký làm gia sư.', null
             );
+
+            return response()->json(['user' => $user->toOwnerArray(), 'message' => $user->teacherApprovalMessage()], 201);
         }
 
         return response()->json([
@@ -75,6 +77,9 @@ class AuthController extends Controller
 
         if (in_array($user->status, ['suspended', 'banned'], true)) {
             return response()->json(['message' => app(UserSuspensionService::class)->noticeFor($user)], 403);
+        }
+        if ($message = $user->teacherApprovalMessage()) {
+            return response()->json(['message' => $message], 403);
         }
 
         return response()->json([

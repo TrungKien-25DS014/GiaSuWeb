@@ -192,6 +192,11 @@
         });
 
         if (res.ok) {
+          if (res.status === 201) {
+            const data = await res.json();
+            window.location.href = data.redirect;
+            return;
+          }
           // Giữ nguyên logic redirect sau khi đăng nhập/đăng ký hiện có của project
           // (AuthController@login dùng redirect()->intended(...), @register dùng redirect()->route(...)).
           // fetch tự follow redirect nên res.url chính là URL đích cuối cùng.

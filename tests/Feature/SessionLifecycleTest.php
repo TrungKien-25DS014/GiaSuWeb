@@ -39,6 +39,15 @@ class SessionLifecycleTest extends TestCase
         $this->as($t)->postJson("/api/course-sessions/{$s2->id}/start-live")->assertStatus(409);
     }
 
+    public function test_approved_teacher_can_start_live_on_a_draft_course_for_demo(): void
+    {
+        $teacher = $this->makeTeacher();
+        $session = $this->makeCourse($teacher, 1, ['status' => 'draft'])->sessions->first();
+        $this->travelTo($session->scheduled_at->copy()->subMinutes(5));
+
+        $this->as($teacher)->postJson("/api/course-sessions/{$session->id}/start-live")->assertOk();
+    }
+
     public function test_end_live_requires_started_and_valid_duration_completes_session(): void
     {
         $t = $this->makeTeacher();

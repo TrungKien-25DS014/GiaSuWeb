@@ -101,5 +101,6 @@
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="{{ asset('js/live-room.js') }}?v={{ filemtime(public_path('js/live-room.js')) }}"></script>
 <script src="{{ asset('js/gs-time.js') }}"></script>
+<script src="{{ asset('js/session-rating.js') }}?v={{ filemtime(public_path('js/session-rating.js')) }}"></script>
 <script src="{{ asset('js/course-detail.js') }}?v={{ filemtime(public_path('js/course-detail.js')) }}"></script>
 @endpush

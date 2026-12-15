@@ -116,7 +116,7 @@ const GsTutorProfile = (function () {
     // Đánh giá
     let reviewsInner;
     if (reviews === null) reviewsInner = '<p class="tp-muted">Không tải được nhận xét.</p>';
-    else if (!rated) reviewsInner = '<p class="tp-muted">Chưa có đánh giá. Hãy là người đầu tiên sau khi học xong khóa.</p>';
+    else if (!rated) reviewsInner = '<p class="tp-muted">Chưa có đánh giá.</p>';
     else if (!reviews.length) reviewsInner = '<p class="tp-muted">Chưa có nhận xét bằng văn bản từ học viên.</p>';
     else {
       reviewsInner = `<ul class="tp-reviews">${reviews.map((r) => `<li class="tp-review">

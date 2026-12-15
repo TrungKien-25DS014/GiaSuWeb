@@ -37,10 +37,18 @@ Route::middleware(['guest', 'throttle:auth'])->group(function () {
 Route::middleware(['auth', 'active', 'presence'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    Route::get('/community/my-posts', [CommunityController::class, 'mine'])->name('community.mine');
     Route::post('/community/posts', [CommunityController::class, 'store'])->name('community.store');
+    Route::get('/community/posts/{post}/edit', [CommunityController::class, 'edit'])->name('community.posts.edit')->whereUuid('post');
+    Route::patch('/community/posts/{post}', [CommunityController::class, 'update'])->name('community.posts.update')->whereUuid('post');
+    Route::delete('/community/posts/{post}', [CommunityController::class, 'destroy'])->name('community.posts.destroy')->whereUuid('post');
     Route::post('/community/posts/{post}/comments', [CommunityController::class, 'comment'])->name('community.comment')->whereUuid('post');
     Route::post('/community/posts/{post}/like', [CommunityController::class, 'toggleLike'])->name('community.like')->whereUuid('post');
+    Route::post('/community/posts/{post}/reaction', [CommunityController::class, 'react'])->name('community.reaction')->whereUuid('post');
 });
+
+Route::get('/community/attachments/{attachment}', [CommunityController::class, 'showAttachment'])
+    ->name('community.attachments.show')->whereUuid('attachment');
 
 // ------------------------------------------------------------------ Học sinh
 Route::middleware(['auth', 'active', 'presence', 'role:student'])->group(function () {

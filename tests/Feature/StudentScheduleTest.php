@@ -71,25 +71,29 @@ class StudentScheduleTest extends TestCase
         $this->as($this->admin)->getJson('/api/my-schedule')->assertForbidden();
     }
 
-    public function test_page_renders_for_student_with_menu_item_and_embedded_data(): void
+    public function test_schedule_url_redirects_to_active_schedule_tab_with_embedded_data(): void
     {
         $student = $this->makeStudent();
         $teacher = $this->makeTeacher();
         $this->enroll($student, $this->courseWith($teacher, 'Vật lý 12', [['2026-11-18 19:00']]));
 
-        $this->actingAs($student)->get('/student/schedule?week=2026-11-18')
+        $target = route('student.courses', ['tab' => 'schedule', 'week' => '2026-11-18']);
+        $this->actingAs($student)->get('/student/schedule?week=2026-11-18')->assertRedirect($target);
+        $this->get($target)
             ->assertOk()
-            ->assertSee('Thời khóa biểu')
+            ->assertViewHas('activeTab', 'schedule')
             ->assertSee('css/student-schedule.css', false)
-            ->assertSee('"week_start":"2026-11-16"', false)
-            ->assertSee('href="'.route('student.schedule').'"', false);
+            ->assertSee('js/student-schedule.js', false)
+            ->assertSee('"week_start":"2026-11-16"', false);
     }
 
     public function test_invalid_week_param_falls_back_on_page_and_is_rejected_by_api(): void
     {
         $student = $this->makeStudent();
 
-        $this->actingAs($student)->get('/student/schedule?week=khong-hop-le')->assertOk()->assertSee('"week_start":"2026-11-16"', false);
+        $target = route('student.courses', ['tab' => 'schedule', 'week' => 'khong-hop-le']);
+        $this->actingAs($student)->get('/student/schedule?week=khong-hop-le')->assertRedirect($target);
+        $this->get($target)->assertOk()->assertSee('"week_start":"2026-11-16"', false);
         $this->week($student, 'abc')->assertStatus(422);
     }
 

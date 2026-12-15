@@ -39,27 +39,38 @@
       @auth
         {{-- Chuông thông báo — dùng chung cho cả 3 role (mục 1.3), đặt ngoài mọi @if($navRole===...) --}}
         <div class="notif-bell" data-notif-root>
-          <button type="button" class="notif-bell__btn" data-notif-toggle aria-haspopup="true" aria-expanded="false" aria-label="Thông báo">
+          <button type="button" class="notif-bell__btn" data-notif-toggle aria-expanded="false" aria-controls="navbar-notifications" aria-label="Thông báo">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M6 8a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6.5H4c.5-1 2-2.5 2-6.5Z" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M9.5 18a2.5 2.5 0 0 0 5 0" stroke-linecap="round"/>
             </svg>
-            <span class="notif-bell__badge" data-notif-badge hidden>0</span>
+            <span class="notif-bell__badge" data-notif-badge aria-hidden="true" hidden>0</span>
           </button>
 
-          <div class="notif-dropdown" data-notif-dropdown hidden>
+          <section id="navbar-notifications" class="notif-dropdown" data-notif-dropdown aria-labelledby="navbar-notification-title" hidden>
             <div class="notif-dropdown__header">
-              <strong>Thông báo</strong>
-              <button type="button" class="text-sm link-underline" data-notif-mark-all style="background:none;border:0;cursor:pointer;font:inherit;color:inherit">Đánh dấu tất cả đã đọc</button>
+              <h2 id="navbar-notification-title">Thông báo</h2>
+              <button type="button" class="notif-dropdown__mark-all" data-notif-mark-all disabled>Đánh dấu tất cả đã đọc</button>
             </div>
-            <div class="notif-dropdown__tabs">
-              <button type="button" class="notif-dropdown__tab is-active" data-notif-tab="all">Tất cả</button>
-              <button type="button" class="notif-dropdown__tab" data-notif-tab="unread">Chưa đọc</button>
+            <div class="notif-dropdown__tabs" role="group" aria-label="Lọc thông báo">
+              <button type="button" class="notif-dropdown__tab" data-notif-tab="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="notif-dropdown__tab" data-notif-tab="unread" aria-pressed="false">Chưa đọc <span data-notif-unread-count>0</span></button>
             </div>
-            <div class="notif-dropdown__list" data-notif-list>
-              <p class="notif-dropdown__empty" data-notif-empty>Không có thông báo nào.</p>
+            <div class="notif-dropdown__content" data-notif-content>
+              <p class="notif-dropdown__status" data-notif-status role="status"></p>
+              <ul class="notif-dropdown__list" data-notif-list aria-label="Danh sách thông báo"></ul>
+              <div class="notif-dropdown__empty" data-notif-empty hidden>
+                <span class="notif-dropdown__empty-icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                </span>
+                <strong data-notif-empty-title></strong>
+                <p data-notif-empty-description></p>
+              </div>
             </div>
-          </div>
+            <div class="notif-dropdown__footer" data-notif-footer hidden>
+              <button type="button" class="notif-dropdown__more" data-notif-more>Xem thêm thông báo</button>
+            </div>
+          </section>
         </div>
 
         {{-- Dropdown avatar — "Xem thông tin cá nhân" và "Đăng xuất" dùng chung 3 role --}}

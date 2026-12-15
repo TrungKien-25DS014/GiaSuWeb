@@ -73,6 +73,19 @@ class SocialAndMapTest extends TestCase
 
     // ------------------------------------------------------------------ Cộng đồng
 
+    public function test_post_rejection_notifies_the_author_once(): void
+    {
+        $author = $this->makeStudent();
+        $post = $author->posts()->create(['content' => 'Bài cần duyệt', 'status' => 'pending']);
+        $endpoint = "/api/admin/posts/{$post->id}/reject";
+
+        $this->as($this->admin)->postJson($endpoint)->assertOk()->assertJsonPath('status', 'rejected');
+        $this->postJson($endpoint)->assertConflict();
+        $notifications = $author->notifications()->where('type', 'post.rejected');
+        $this->assertSame(1, $notifications->count());
+        $this->assertSame(route('community.mine'), $notifications->first()->link_url);
+    }
+
     public function test_post_lifecycle_pending_approval_public_visibility(): void
     {
         $student = $this->makeStudent(['email' => 'author-secret@example.com']);

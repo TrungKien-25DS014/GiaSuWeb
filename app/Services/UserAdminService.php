@@ -150,6 +150,11 @@ class UserAdminService
                 $files['local'][] = $p;
             }
         }
+        foreach ($user->posts()->with('attachments')->get() as $post) {
+            foreach ($post->attachments as $attachment) {
+                $files['local'][] = $attachment->path;
+            }
+        }
 
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();

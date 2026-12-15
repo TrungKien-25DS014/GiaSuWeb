@@ -27,10 +27,42 @@ class AuthTest extends TestCase
         $this->postJson('/api/auth/register', [
             'full_name' => 'Gia Sư B', 'email' => 'b@example.com', 'password' => 'Password@1',
             'password_confirmation' => 'Password@1', 'role' => 'teacher',
-        ])->assertCreated();
+        ])->assertCreated()->assertJsonMissingPath('token');
 
         $user = User::where('email', 'b@example.com')->first();
         $this->assertSame('pending', $user->teacherProfile->review_status);
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_teacher_only_logs_in_on_web_and_api_after_approval(): void
+    {
+        $teacher = $this->makeTeacher(['review_status' => 'pending']);
+        $credentials = ['email' => $teacher->email, 'password' => 'Password@123'];
+
+        foreach (['pending', 'rejected'] as $status) {
+            $teacher->teacherProfile->update(['review_status' => $status]);
+            $this->postJson('/api/auth/login', $credentials)->assertForbidden();
+            $this->post('/login', $credentials)->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
+
+        $this->travel(1)->minutes();
+        $teacher->teacherProfile->update(['review_status' => 'approved']);
+        $this->postJson('/api/auth/login', $credentials)->assertOk()->assertJsonStructure(['token']);
+        $this->post('/login', $credentials)->assertRedirect(route('teacher.dashboard'));
+        $this->assertAuthenticatedAs($teacher);
+    }
+
+    public function test_rejected_teacher_cannot_keep_using_a_previously_issued_session_or_token(): void
+    {
+        $teacher = $this->makeTeacher();
+        $token = $teacher->createToken('old')->plainTextToken;
+        $teacher->teacherProfile->update(['review_status' => 'rejected']);
+
+        $this->withToken($token)->getJson('/api/auth/me')->assertForbidden();
+        $this->asGuest();
+        $this->actingAs($teacher)->get('/teacher')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
     public function test_cannot_self_register_as_admin_and_validation_rules(): void

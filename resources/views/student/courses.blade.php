@@ -216,7 +216,8 @@
 @push('scripts')
 <script>window.GS_PAGE = { coursesUrl: @json(route('student.courses')) };</script>
 <script src="{{ asset('js/gs-time.js') }}"></script>
-<script src="{{ asset('js/student-schedule.js') }}"></script>
+<script src="{{ asset('js/session-rating.js') }}?v={{ filemtime(public_path('js/session-rating.js')) }}"></script>
+<script src="{{ asset('js/student-schedule.js') }}?v={{ filemtime(public_path('js/student-schedule.js')) }}"></script>
 <script>
 /* Tab switcher: Khóa học ↔ Lịch học (segmented-control w/ sliding indicator) */
 (function(){

@@ -89,7 +89,8 @@ class WebPagesTest extends TestCase
         $this->post('/register', [
             'full_name' => 'Gia Sư Mới', 'email' => 'gs@example.com', 'password' => 'Password@123',
             'password_confirmation' => 'Password@123', 'role' => 'teacher', 'terms' => '1',
-        ] + $this->teacherRegistrationFields())->assertRedirect(route('teacher.dashboard'));
+        ] + $this->teacherRegistrationFields())->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertDatabaseHas('teacher_profiles', ['review_status' => 'pending']);
     }
 

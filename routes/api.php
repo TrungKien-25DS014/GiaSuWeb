@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\CourseSessionController;
 use App\Http\Controllers\Api\CourseSessionMaterialController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\LiveKitWebhookController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PresenceController;
 use App\Http\Controllers\Api\StudentScheduleController;
@@ -35,11 +36,12 @@ use Illuminate\Support\Facades\Route;
 
 // Mọi tham số {id} đều là UUID: chặn sớm giá trị rác (vd "pending" không bị hiểu nhầm là id)
 foreach (['course', 'enrollment', 'session', 'material', 'document', 'post', 'teacher',
-    'teacherProfile', 'achievement', 'user', 'notification'] as $param) {
+    'teacherProfile', 'achievement', 'user', 'notification', 'attachment'] as $param) {
     Route::pattern($param, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}');
 }
 
 Route::get('/health', HealthController::class);
+Route::post('/livekit/webhook', LiveKitWebhookController::class);
 Route::get('/config/public', [ConfigController::class, 'publicConfig']);
 
 // ------------------------------------------------------------------ Auth (công khai)
@@ -58,6 +60,7 @@ Route::get('/teachers/{teacherProfile}/reviews', [TeacherProfileController::clas
 Route::get('/teacher-locations', [TeacherLocationController::class, 'index']);
 Route::get('/community/posts', [CommunityController::class, 'index']);
 Route::get('/community/posts/{post}/comments', [CommunityController::class, 'comments']);
+Route::get('/community/attachments/{attachment}', [CommunityController::class, 'attachment'])->name('community.attachments.file');
 Route::get('/achievements/public', [AchievementController::class, 'publicIndex']);
 Route::get('/achievements/students/{user}', [AchievementController::class, 'publicStudentShow']);
 
@@ -84,8 +87,12 @@ Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
     // Cộng đồng (FR-9)
     Route::get('/community/my-posts', [CommunityController::class, 'mine']);
     Route::post('/community/posts', [CommunityController::class, 'store']);
+    Route::put('/community/posts/{post}', [CommunityController::class, 'update']);
+    Route::post('/community/posts/{post}/edit', [CommunityController::class, 'update']);
+    Route::delete('/community/posts/{post}', [CommunityController::class, 'destroy']);
     Route::post('/community/posts/{post}/comments', [CommunityController::class, 'comment']);
     Route::post('/community/posts/{post}/like', [CommunityController::class, 'toggleLike']);
+    Route::post('/community/posts/{post}/reaction', [CommunityController::class, 'react']);
 
     // Chi tiết ghi danh: học sinh chủ đơn / gia sư chủ khóa / admin
     Route::get('/enrollments/{enrollment}', [EnrollmentController::class, 'show']);
@@ -113,7 +120,7 @@ Route::middleware(['auth:sanctum', 'active', 'presence'])->group(function () {
 
     // ============================== TEACHER
     Route::middleware('role:teacher')->prefix('teacher')->group(function () {
-        // Hồ sơ, giấy tờ (được phép cả khi hồ sơ chưa duyệt)
+        // Hồ sơ và giấy tờ của gia sư đã được duyệt
         Route::get('/profile', [TeacherProfileController::class, 'show']);
         Route::put('/profile', [TeacherProfileController::class, 'update']);
         Route::patch('/profile-full', [TeacherProfileController::class, 'updateFull']);

@@ -11,14 +11,12 @@ use Illuminate\Support\Collection;
 
 /**
  * Thời khóa biểu của học sinh: các buổi livestream (course_sessions) thuộc khóa học sinh đã đăng ký.
- *  - Phạm vi: đăng ký `active` + `pending_confirmation` (khóa chờ xác nhận hiển thị nhạt, kèm nhãn).
+ *  - Lịch khóa đang học, chờ xác nhận và các buổi đã hoàn tất của khóa đã kết thúc.
  *  - Chỉ dữ liệu của đúng học sinh truyền vào; chỉ truy vấn buổi trong khoảng đang xem; eager loading nên không N+1.
  *  - Không đổi CourseSession::toCalendarArray() (phía gia sư dùng); dữ liệu ở đây là mảng riêng cho học sinh.
  */
 class StudentScheduleService
 {
-    public const ENROLLMENT_STATUSES = ['active', 'pending_confirmation'];
-
     /** Thời lượng dự kiến (min_session_minutes), tra 1 lần cho mỗi request để không bị N+1. */
     private ?int $planned = null;
 
@@ -64,12 +62,12 @@ class StudentScheduleService
         ];
     }
 
-    /** Đăng ký còn hiệu lực của học sinh, keyBy course_id (đăng ký active ưu tiên hơn pending nếu có cả hai). */
+    /** Đăng ký của học sinh, ưu tiên đăng ký active nếu có nhiều bản ghi cho một khóa. */
     public function enrollments(User $student): Collection
     {
         return Enrollment::query()
             ->where('student_id', $student->id)
-            ->whereIn('status', self::ENROLLMENT_STATUSES)
+            ->whereIn('status', [...RatingService::ELIGIBLE_ENROLLMENT_STATUSES, 'pending_confirmation'])
             ->get(['id', 'course_id', 'student_id', 'status'])
             ->sortBy(fn (Enrollment $e) => $e->status === 'active' ? 1 : 0)
             ->keyBy('course_id');
@@ -84,6 +82,10 @@ class StudentScheduleService
 
         $sessions = CourseSession::query()
             ->whereIn('course_id', $enrollments->keys()->all())
+            ->where(function ($query) use ($enrollments) {
+                $currentCourseIds = $enrollments->whereIn('status', ['active', 'pending_confirmation'])->keys()->all();
+                $query->whereIn('course_id', $currentCourseIds)->orWhere('status', 'completed');
+            })
             ->where('scheduled_at', '>=', $from)
             ->where('scheduled_at', '<', $to)
             ->with(['course:id,teacher_id,subject', 'course.teacher:id,user_id,rating_total', 'course.teacher.user:id,full_name', 'liveSession'])
@@ -91,7 +93,19 @@ class StudentScheduleService
             ->orderBy('session_no')
             ->get();
 
-        return $this->markConflicts($sessions->map(fn (CourseSession $s) => $this->present($s, $enrollments->get($s->course_id)))->values()->all());
+        $ratings = TeacherRating::whereIn('enrollment_id', $enrollments->pluck('id'))
+            ->whereIn('course_session_id', $sessions->modelKeys())
+            ->get(['enrollment_id', 'course_session_id', 'stars'])
+            ->groupBy('enrollment_id')
+            ->map(fn (Collection $rows) => $rows->pluck('stars', 'course_session_id'));
+
+        $items = $sessions->map(function (CourseSession $session) use ($enrollments, $ratings) {
+            $enrollment = $enrollments->get($session->course_id);
+
+            return $this->present($session, $enrollment, $ratings->get($enrollment->id)?->get($session->id));
+        });
+
+        return $this->markConflicts($items->all());
     }
 
     /**
@@ -123,14 +137,11 @@ class StudentScheduleService
     }
 
     /** Dạng gọn gửi cho trình duyệt. Chỉ trường cần hiển thị, không lộ recording_url hay dữ liệu người khác. */
-    public function present(CourseSession $s, ?Enrollment $enrollment): array
+    public function present(CourseSession $s, ?Enrollment $enrollment, ?int $ratedStars = null): array
     {
         $status = $s->displayStatus();
         $start = $s->scheduled_at->copy()->timezone(config('app.timezone'));
         $end = $s->endsAt($this->planned())->timezone(config('app.timezone'));
-        $existingRating = $enrollment
-            ? TeacherRating::where('enrollment_id', $enrollment->id)->where('course_session_id', $s->id)->first(['stars'])
-            : null;
 
         return [
             'id' => $s->id,
@@ -152,11 +163,10 @@ class StudentScheduleService
             'status_label' => CourseSession::displayStatusLabel($status),
             'pending' => $enrollment?->status === 'pending_confirmation',
             'has_recording' => $s->hasRecording(),
-            'rated_stars' => $existingRating ? (int) $existingRating->stars : null,
+            'rated_stars' => $ratedStars,
             'can_rate' => $status === 'completed'
-                && $enrollment !== null
-                && $enrollment->status === 'active'
-                && $existingRating === null,
+                && in_array($enrollment?->status, RatingService::ELIGIBLE_ENROLLMENT_STATUSES, true)
+                && $ratedStars === null,
             'conflict' => false,
             'course_url' => $enrollment ? route('student.courses.show', $enrollment->id) : null,
         ];

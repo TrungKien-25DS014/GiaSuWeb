@@ -134,14 +134,18 @@ class TeacherHomeTest extends TestCase
         $this->assertSame(['Môn Sớm', 'Môn Muộn'], $subjects);
     }
 
-    public function test_empty_states_and_pending_profile_notice(): void
+    public function test_pending_teacher_is_redirected_to_login(): void
     {
         $pending = $this->makeTeacher(['review_status' => 'pending']);
-        $this->actingAs($pending)->get('/teacher')->assertOk()
-            ->assertSee('chưa được duyệt nên chưa thể mở lớp')
+        $this->actingAs($pending)->get('/teacher')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_empty_states_for_approved_teacher(): void
+    {
+        $this->actingAs($this->makeTeacher())->get('/teacher')->assertOk()
             ->assertSee('Bạn chưa có buổi dạy nào sắp tới')
-            ->assertSee('Bạn chưa có thông báo nào')
-            ->assertSee('Chưa có dữ liệu');
+            ->assertSee('Bạn chưa có thông báo nào');
     }
 
     public function test_notifications_show_only_own_with_read_state(): void

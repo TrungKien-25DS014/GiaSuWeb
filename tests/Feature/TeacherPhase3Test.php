@@ -41,6 +41,7 @@ class TeacherPhase3Test extends TestCase
         $this->assertStringContainsString('Xem thông tin cá nhân', $html);
         $this->assertStringNotContainsString('data-open-course-register-modal', $html);
         $this->assertStringNotContainsString('data-course-register-modal', $html);
+        $this->assertStringNotContainsString('data-profile-location-update', $html);
     }
 
     public function test_course_register_modal_has_no_experience_years_but_profile_modal_keeps_it(): void
@@ -59,6 +60,7 @@ class TeacherPhase3Test extends TestCase
         $this->assertNotFalse($profileStart);
         $profileModal = substr($html, $profileStart, strpos($html, '</form>', $profileStart) - $profileStart);
         $this->assertStringContainsString('name="experience_years"', $profileModal);
+        $this->assertStringContainsString('type="button" class="btn btn--secondary btn--sm" data-profile-location-update', $profileModal);
     }
 
     // ------------------------------------------------------------------ R5: định nghĩa duy nhất "buổi sắp tới"

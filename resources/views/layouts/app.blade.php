@@ -8,7 +8,10 @@
 <title>@yield('title', 'GiaSuKetNoi | Học trực tuyến & Kết nối gia sư')</title>
 <link rel="stylesheet" href="{{ asset('css/design-tokens.css') }}">
 <link rel="stylesheet" href="{{ asset('css/components.css') }}?v={{ filemtime(public_path('css/components.css')) }}">
-@auth <link rel="stylesheet" href="{{ asset('css/profile-modal.css') }}"> @endauth
+@auth
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/profile-modal.css') }}?v={{ filemtime(public_path('css/profile-modal.css')) }}">
+@endauth
 @auth @if(auth()->user()->role === 'admin')<link rel="stylesheet" href="{{ asset('css/admin-extra.css') }}">@endif @endauth
 @stack('styles')
 {{-- Scroll-reveal: bật class sớm để không nháy nội dung; nếu public/js/reveal.js không chạy được thì sau 4s tự hiện hết. --}}
@@ -76,11 +79,11 @@
   <script src="{{ asset('js/auth-modal.js') }}"></script>
   <script src="{{ asset('js/legal-modal.js') }}"></script>
   <script src="{{ asset('js/detail-modal.js') }}"></script>
-  <script src="{{ asset('js/navbar.js') }}"></script>
+  <script src="{{ asset('js/navbar.js') }}?v={{ filemtime(public_path('js/navbar.js')) }}"></script>
   <script src="{{ asset('js/reveal.js') }}"></script>
   @auth
     <script src="{{ asset('js/presence.js') }}"></script>
-    <script src="{{ asset('js/profile-modal.js') }}"></script>
+    <script src="{{ asset('js/profile-modal.js') }}?v={{ filemtime(public_path('js/profile-modal.js')) }}"></script>
     @if(auth()->user()->role === 'student')
       <script src="{{ asset('js/enroll.js') }}"></script>
     @endif

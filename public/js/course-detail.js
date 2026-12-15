@@ -24,7 +24,6 @@
   // Trạng thái buổi học: nhãn chữ + class (không chỉ dựa vào màu)
   const SESSION_LABEL = { upcoming: 'Chưa diễn ra', live: 'Đang diễn ra', completed: 'Hoàn tất', missed: 'Bỏ lỡ', cancelled: 'Đã hủy' };
   const SESSION_CHIP = { live: 'cd-chip--live', completed: 'cd-chip--done', missed: 'cd-chip--missed', cancelled: 'cd-chip--cancelled', upcoming: '' };
-  const RATING_LABELS = ['Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời'];
 
   let enrollment = null;
   let countdownTimer = null;
@@ -51,20 +50,22 @@
     loadingMsg.hidden = false;
     loadingMsg.textContent = 'Đang tải khóa học…';
     GsApi.get(`/enrollments/${enrollmentId}`)
-      .then((data) => {
-        enrollment = data;
-        loadingMsg.hidden = true;
-        root.hidden = false;
-        // Mỗi khối render độc lập: lỗi ở một khối không được làm mất các khối còn lại
-        [renderHeader, renderAccessBanner, renderNextSession, renderSessions, renderMaterials].forEach((fn) => {
-          try { fn(); } catch (e) { if (window.console) console.error(`[course-detail] ${fn.name}`, e); }
-        });
-      })
+      .then(renderEnrollment)
       .catch((err) => {
         loadingMsg.hidden = true;
         document.getElementById('load-error-text').textContent = 'Không tải được khóa học: ' + GsUi.firstErrorMessage(err);
         loadError.hidden = false;
       });
+  }
+
+  function renderEnrollment(data) {
+    enrollment = data;
+    loadingMsg.hidden = true;
+    root.hidden = false;
+    // Mỗi khối render độc lập: lỗi ở một khối không được làm mất các khối còn lại
+    [renderHeader, renderAccessBanner, renderNextSession, renderSessions, renderMaterials].forEach((fn) => {
+      try { fn(); } catch (e) { if (window.console) console.error(`[course-detail] ${fn.name}`, e); }
+    });
   }
 
   function renderHeader() {
@@ -235,11 +236,26 @@
         sessionName: sessionName(activeLiveSession),
         userName: cfg.userName,
         avatarUrl: cfg.avatarUrl,
-        onDisconnected: () => {
+        onDisconnected: async () => {
           if (leavingStudentRoom || replacingStudentRoom) return;
           studentLiveRoom?.disconnect();
           studentLiveRoom = null;
           showStudentLiveError(new Error('Kết nối phòng live bị gián đoạn.'), true);
+          const disconnectedSession = activeLiveSession;
+          try {
+            const data = await GsApi.get(`/enrollments/${enrollmentId}`);
+            if (leavingStudentRoom || replacingStudentRoom || studentLiveRoom || activeLiveSession !== disconnectedSession) return;
+            if (data.course.sessions.some((session) => session.id === sessionId && session.status === 'completed')) {
+              leaveStudentRoom(data);
+              const rating = document.querySelector(`[data-session-rating="${CSS.escape(sessionId)}"] details`);
+              if (rating) {
+                rating.open = true;
+                rating.querySelector('summary').focus();
+              }
+            }
+          } catch {
+            // The existing retry action remains available if the status could not be loaded.
+          }
         },
         onExit: leaveStudentRoom,
       });
@@ -258,7 +274,7 @@
     studentLiveRoomContainer.innerHTML = '';
   }
 
-  function leaveStudentRoom() {
+  function leaveStudentRoom(data) {
     leavingStudentRoom = true;
     studentLiveRoom?.disconnect();
     studentLiveRoom = null;
@@ -267,6 +283,8 @@
     document.getElementById('page-container').classList.remove('is-live-room');
     document.querySelector('.main-content')?.classList.remove('main-content--live');
     root.hidden = false;
+    if (data) renderEnrollment(data);
+    else loadEnrollment();
   }
 
   studentLiveRetry?.addEventListener('click', () => {
@@ -316,12 +334,17 @@
             ${st === 'completed' ? (s.has_recording
               ? `<button type="button" class="btn btn--secondary btn--sm mt-2" data-view-recording="${esc(s.id)}" aria-label="Xem lại ${esc(sessionName(s))}">Xem lại</button>`
               : '<p class="cd-sess__meta">Chưa có bản ghi</p>') : ''}
+            ${s.can_rate || s.rated_stars ? `<div class="mt-2" data-session-rating="${esc(s.id)}"></div>` : ''}
           </div>
         </li>`;
     }).join('');
 
     list.querySelectorAll('[data-view-recording]').forEach((btn) => {
       btn.addEventListener('click', () => viewRecording(btn.dataset.viewRecording));
+    });
+    const sessionsById = new Map(sessions.map((session) => [session.id, session]));
+    list.querySelectorAll('[data-session-rating]').forEach((container) => {
+      GsSessionRating.mount(container, sessionsById.get(container.dataset.sessionRating), enrollmentId);
     });
   }
 

@@ -15,8 +15,7 @@ use Illuminate\Support\Str;
  * Đã tích hợp LiveKit Cloud thật (mục 6): tạo phòng + ghi hình Egress trong start(),
  * dừng Egress trong end(). Token cho từng người vào phòng được cấp riêng ở CourseSessionController
  * (gia sư qua startLive/participantToken, học sinh qua join()) vì mỗi người cần identity = email riêng.
- * TODO nâng cao (không bắt buộc ngay): đăng ký webhook LiveKit "room finished"/"egress ended" để tính
- * thời lượng theo sự kiện thật thay vì tin nút "Kết thúc Live" của gia sư — xem mục 6.3.7.
+ * Webhook room_finished chốt phiên đóng từ LiveKit. egress_ended cập nhật bản ghi hoàn tất muộn.
  */
 class LiveSessionService
 {
@@ -24,6 +23,7 @@ class LiveSessionService
         protected CourseSessionService $sessions,
         protected LiveKitService $liveKit,
         protected NotificationService $notifications,
+        protected LiveRecordingCleanupService $recordingCleanup,
     ) {}
 
     /**
@@ -91,11 +91,14 @@ class LiveSessionService
      * trong 1 transaction -> chỉ MỘT tiến trình thắng, các tiến trình còn lại nhận 409. LiveKit (HTTP ngoài) được
      * gọi SAU khi đã chốt, ngoài transaction; lỗi LiveKit không làm mất việc chốt buổi học.
      */
-    public function end(CourseSession $session, ?CarbonInterface $endedAt = null): CourseSession
+    public function end(CourseSession $session, ?CarbonInterface $endedAt = null, bool $roomFinished = false): CourseSession
     {
-        [$live, $minutes] = DB::transaction(function () use ($session, $endedAt) {
+        $live = DB::transaction(function () use ($session, $endedAt, $roomFinished) {
             $live = LiveSession::where('course_session_id', $session->id)->lockForUpdate()->first();
             abort_if(! $live || ! $live->started_at, 409, 'Buổi live chưa được bắt đầu');
+            if ($roomFinished && $live->ended_at !== null) {
+                return $live;
+            }
             abort_if($live->ended_at !== null, 409, 'Buổi live đã kết thúc');
 
             $cap = $live->started_at->copy()->addMinutes((int) config('giasu.live.auto_close_minutes'));
@@ -104,45 +107,63 @@ class LiveSessionService
                 $endedAt = $cap;
             }
 
+            $endedAt = $endedAt->max($live->started_at);
             $minutes = (int) floor($live->started_at->diffInMinutes($endedAt));
 
             $live->update(['ended_at' => $endedAt]);
             CourseSession::whereKey($session->id)->update(['duration_minutes' => $minutes]);
 
-            return [$live, $minutes];
+            return $live;
         });
 
-        // Dừng ghi hình + đóng phòng thật (mục 6.3.5/6.3.6). Có độ trễ đóng file phía LiveKit nên recording_url
-        // có thể chưa có ngay; nếu null, coi như "đang xử lý" — nên có webhook để cập nhật sau (mục 6.3.7).
         $recordingUrl = null;
-        if ($live->egress_id) {
-            $recordingUrl = $this->liveKit->stopEgress($live->egress_id);
-        }
-        $this->liveKit->deleteRoom($live->room_id);
-
-        if ($recordingUrl) {
-            $live->update(['recording_url' => $recordingUrl]);
+        if (! $roomFinished) {
+            $recordingUrl = $live->egress_id ? $this->liveKit->stopEgress($live->egress_id) : null;
         }
 
         $session = $this->settle($session->fresh());
-
-        // Thông báo "bản ghi sẵn sàng" cho học sinh (mục 1.3, học sinh #4) — chỉ khi Egress trả URL ngay;
-        // nếu LiveKit xử lý trễ, recording_url sẽ null ở đây -> cần webhook để bắt đúng thời điểm thật (mục 6.3.7).
+        if (! $roomFinished) {
+            $this->liveKit->deleteRoom($live->room_id);
+        }
         if ($recordingUrl) {
-            $session->loadMissing('course');
+            $this->storeRecording($live->room_id, $live->egress_id, $recordingUrl);
+        }
+
+        return $session;
+    }
+
+    public function storeRecording(string $room, string $egressId, string $recordingUrl): void
+    {
+        $closedRecording = DB::transaction(function () use ($room, $egressId, $recordingUrl) {
+            $live = LiveSession::where('room_id', $room)->lockForUpdate()->first();
+            if (! $live || ($live->egress_id !== null && $live->egress_id !== $egressId) || $live->recording_url) {
+                return null;
+            }
+
+            $session = $live->courseSession;
+            $course = $session->course;
+            $live->update(['egress_id' => $egressId, 'recording_url' => $recordingUrl]);
+            if ($course->status === 'closed') {
+                return $live;
+            }
+
             Enrollment::where('course_id', $session->course_id)->where('status', 'active')
-                ->with('student')->get()->each(function (Enrollment $e) use ($session) {
+                ->with('student')->get()->each(function (Enrollment $e) use ($session, $course) {
                     if ($e->student) {
                         $this->notifications->notify(
                             $e->student, 'student.recording_ready', 'Bản ghi buổi live đã sẵn sàng',
-                            "Buổi ".($session->title ?: "live {$session->session_no}")." của khóa {$session->course->subject} đã có thể xem lại.",
+                            "Buổi ".($session->title ?: "live {$session->session_no}")." của khóa {$course->subject} đã có thể xem lại.",
                             null
                         );
                     }
                 });
-        }
 
-        return $session->fresh();
+            return null;
+        });
+
+        if ($closedRecording) {
+            $this->recordingCleanup->purgeRecording($closedRecording);
+        }
     }
 
     /**

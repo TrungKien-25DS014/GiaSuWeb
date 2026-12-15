@@ -38,7 +38,7 @@ class TeacherRegistrationTest extends TestCase
         $this->register([
             'subjects' => 'Toán, Lý',
             'credentials' => [$this->tinyPng('bang1.png'), $this->tinyPng('bang2.png')],
-        ])->assertRedirect(route('teacher.dashboard'))->assertSessionHas('success');
+        ])->assertRedirect(route('login'))->assertSessionHas('success');
 
         $user = User::where('email', 'gs.moi@example.com')->firstOrFail();
         $profile = $user->teacherProfile;
@@ -58,14 +58,24 @@ class TeacherRegistrationTest extends TestCase
 
         $this->assertTrue(Notification::where('user_id', $this->admin->id)->where('type', 'admin.teacher_pending')->exists());
         $this->assertTrue(Notification::where('user_id', $user->id)->where('type', 'teacher.profile_submitted')->exists());
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
     }
 
     public function test_credentials_are_optional(): void
     {
         Storage::fake('local');
-        $this->register()->assertRedirect(route('teacher.dashboard'));
+        $this->register()->assertRedirect(route('login'));
         $this->assertSame(1, TeacherDocument::count());
+    }
+
+    public function test_teacher_registration_modal_preserves_the_guest_confirmation(): void
+    {
+        Storage::fake('local');
+
+        $this->withHeader('Accept', 'application/json')
+            ->register()->assertCreated()->assertJsonPath('redirect', route('login'))->assertSessionHas('success');
+        $this->assertGuest();
+        $this->get(route('login'), ['Accept' => 'text/html'])->assertSee('Hồ sơ của bạn đang chờ admin xem xét.');
     }
 
     public function test_student_registration_is_unchanged_and_ignores_teacher_fields(): void

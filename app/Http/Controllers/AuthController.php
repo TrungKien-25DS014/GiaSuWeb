@@ -44,6 +44,9 @@ class AuthController extends Controller
             // Nội dung đúng với nguyên nhân khóa do admin hoặc cấm — xem UserSuspensionService::noticeFor.
             throw ValidationException::withMessages(['email' => app(UserSuspensionService::class)->noticeFor($user)]);
         }
+        if ($message = $user->teacherApprovalMessage()) {
+            throw ValidationException::withMessages(['email' => $message]);
+        }
 
         // Không dùng remember-me: đóng trình duyệt phải bắt đăng nhập lại,
         // tránh cookie phiêm cũ làm trộn tài khoản/role.
@@ -139,7 +142,6 @@ class AuthController extends Controller
             throw $e;
         }
 
-        $notice = null;
         if ($user->role === 'teacher') {
             // Cùng hành vi với API: báo Admin có hồ sơ gia sư mới.
             $ns = app(\App\Services\NotificationService::class);
@@ -149,14 +151,17 @@ class AuthController extends Controller
                 'Chúng tôi đã nhận hồ sơ. Kết quả sẽ được thông báo trong web và gửi về email bạn đăng ký.', null);
             app(TeacherRegistrationService::class)->dispatchOcr($user->teacherProfile);
             $notice = 'Hồ sơ của bạn đang chờ admin xem xét. Bạn sẽ nhận email khi hồ sơ được duyệt.';
+            $request->session()->flash('success', $notice);
+
+            return $request->expectsJson()
+                ? response()->json(['redirect' => route('login')], 201)
+                : redirect()->route('login');
         }
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        $redirect = redirect()->route(RoleMiddleware::homeRouteFor($user->role));
-
-        return $notice ? $redirect->with('success', $notice) : $redirect;
+        return redirect()->route(RoleMiddleware::homeRouteFor($user->role));
     }
 
     public function logout(Request $request)
