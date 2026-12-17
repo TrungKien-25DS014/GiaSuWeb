@@ -5,6 +5,7 @@
   const overlay = document.querySelector('[data-course-register-modal]');
   if (!overlay) return;
 
+  const dialog = overlay.querySelector('[role="dialog"]');
   const gate = overlay.querySelector('[data-course-register-gate]');
   const gateMsg = overlay.querySelector('[data-gate-message]');
   const loading = overlay.querySelector('[data-course-register-loading]');
@@ -14,20 +15,46 @@
   const MAX_DOC_BYTES = 50 * 1024 * 1024;   // khớp rule `max:51200` (KB) ở server
   const MAX_VIDEO_BYTES = 1024 * 1024 * 1024; // khớp rule `max:1048576` (KB) ở server
   let submitting = false; // chống bấm hai lần: không có request thứ hai khi request đầu chưa xong
+  let lastFocus = null;
+  let bodyOverflow = '';
+  let closeTimer = null;
 
   function open() {
+    if (!overlay.hidden && overlay.classList.contains('is-open')) return;
+    clearTimeout(closeTimer);
+    lastFocus = document.activeElement;
+    bodyOverflow = document.body.style.overflow;
     overlay.hidden = false;
-    requestAnimationFrame(() => overlay.classList.add('is-open'));
+    overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    dialog.focus({ preventScroll: true });
     checkGate();
   }
 
   function close() {
     if (submitting) return; // đang tạo khóa: không đóng modal giữa chừng để người dùng thấy kết quả/lỗi
     overlay.classList.remove('is-open');
-    document.body.style.overflow = '';
-    setTimeout(() => { overlay.hidden = true; }, 150);
+    document.body.style.overflow = bodyOverflow;
+    lastFocus?.focus({ preventScroll: true });
+    closeTimer = setTimeout(() => { overlay.hidden = true; }, 150);
   }
+
+  // Giữ điều hướng bàn phím trong hộp thoại đang mở.
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const items = Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => el.getClientRects().length > 0);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || document.activeElement === dialog)) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 
   overlay.querySelector('[data-course-register-close]')?.addEventListener('click', close);
   overlay.querySelector('[data-course-register-close-btn]')?.addEventListener('click', close);

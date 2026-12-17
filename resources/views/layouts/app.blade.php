@@ -11,6 +11,9 @@
 @auth
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/profile-modal.css') }}?v={{ filemtime(public_path('css/profile-modal.css')) }}">
+@if(auth()->user()->role === 'teacher')
+<link rel="stylesheet" href="{{ asset('css/course-register-modal.css') }}?v={{ filemtime(public_path('css/course-register-modal.css')) }}">
+@endif
 @endauth
 @auth @if(auth()->user()->role === 'admin')<link rel="stylesheet" href="{{ asset('css/admin-extra.css') }}">@endif @endauth
 @stack('styles')
@@ -89,7 +92,7 @@
     @endif
     @if(auth()->user()->role === 'teacher')
       <script src="{{ asset('js/teacher-profile.js') }}"></script>
-      <script src="{{ asset('js/course-register-modal.js') }}"></script>
+      <script src="{{ asset('js/course-register-modal.js') }}?v={{ filemtime(public_path('js/course-register-modal.js')) }}"></script>
       <script src="{{ asset('js/teacher-enrollment-actions.js') }}"></script>
     @endif
   @endauth
